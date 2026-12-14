@@ -1,0 +1,2513 @@
+<!doctype html>
+<!--
+  Open Design · OD Next handheld shell — iPhone (Dynamic Island, left silent/volume keys, right power key).
+  Presentation shell for a phone-app prototype: keep the handset markup and
+  CSS, put the product inside the APP CONTENT slot (`.phone-content`).
+  Derived from the Open Design mobile-app template (Apache-2.0).
+-->
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MiauMenu — prototyp aplikacji</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Native hidden remains authoritative over component flex/grid styles. */
+    [hidden]:not([hidden="until-found" i]) { display: none !important; }
+
+    :root {
+      --phone-screen-width: 390px;
+      --phone-screen-height: 844px;
+      --phone-bezel: 12px;
+      --phone-outer-radius: 60px;
+      --phone-screen-radius: 48px;
+      --phone-safe-top: 59px;
+      --phone-safe-bottom: 34px;
+      --phone-system-fg: #F6EFE5;
+      --phone-screen-bg: #14110F;
+      --phone-stage-bg: #0F0C0A;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background:
+        radial-gradient(circle at 50% 16%, rgba(255,255,255,.92), transparent 34%),
+        var(--phone-stage-bg, #e9ebee);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      color: #17181a;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: calc(var(--phone-screen-width, 393px) + var(--phone-bezel, 12px) * 2);
+      height: calc(var(--phone-screen-height, 852px) + var(--phone-bezel, 12px) * 2);
+      padding: var(--phone-bezel, 12px);
+      border-radius: var(--phone-outer-radius, 60px);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.18), transparent 17%),
+        linear-gradient(160deg, #3a3a3d 0%, #1d1d20 47%, #09090b 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.13),
+        inset 0 0 0 2px rgba(0,0,0,.9),
+        0 34px 70px -20px rgba(0,0,0,.55),
+        0 12px 28px -12px rgba(0,0,0,.36);
+      isolation: isolate;
+    }
+
+    .phone-frame::before,
+    .phone-frame::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 102px;
+      bottom: 102px;
+      width: 3px;
+      border-radius: 3px;
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        rgba(255,255,255,.13) 12%,
+        transparent 22%,
+        transparent 78%,
+        rgba(255,255,255,.08) 90%,
+        transparent
+      );
+    }
+    .phone-frame::before { left: -1px; }
+    .phone-frame::after { right: -1px; }
+
+    .hardware-button {
+      position: absolute;
+      width: 4px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #050506, #242428 58%, #08080a);
+      box-shadow: inset 0 1px rgba(255,255,255,.08);
+    }
+    .hardware-button.silent { left: -3px; top: 175px; height: 34px; }
+    .hardware-button.volume-up { left: -3px; top: 225px; height: 62px; }
+    .hardware-button.volume-down { left: -3px; top: 299px; height: 62px; }
+    .hardware-button.power { right: -3px; top: 252px; height: 104px; }
+
+    .phone-screen {
+      position: relative;
+      width: var(--phone-screen-width, 393px);
+      height: var(--phone-screen-height, 852px);
+      overflow: hidden;
+      border-radius: var(--phone-screen-radius, 48px);
+      background: var(--phone-screen-bg, #f7f7f8);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+
+    .phone-content {
+      position: absolute;
+      inset: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-top: var(--phone-safe-top, 59px);
+      padding-bottom: var(--phone-safe-bottom, 34px);
+      background: var(--phone-screen-bg, #f7f7f8);
+    }
+    .phone-content::-webkit-scrollbar { display: none; }
+
+    .dynamic-island {
+      position: absolute;
+      z-index: 20;
+      top: 11px;
+      left: 50%;
+      width: 126px;
+      height: 37px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      background: #000;
+      box-shadow: inset 0 -1px 1px rgba(255,255,255,.05);
+      pointer-events: none;
+    }
+
+    .status-bar {
+      position: absolute;
+      z-index: 15;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--phone-safe-top, 59px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 18px 27px 0;
+      color: var(--phone-system-fg, #111214);
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -.01em;
+      pointer-events: none;
+    }
+    .status-icons { display: inline-flex; align-items: center; gap: 6px; }
+    .status-icons svg { display: block; width: 17px; height: 11px; fill: currentColor; }
+    .status-icons .battery { width: 25px; }
+
+    .home-indicator {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: 8px;
+      width: 134px;
+      height: 5px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      background: var(--phone-system-fg, #111214);
+      opacity: .9;
+      pointer-events: none;
+    }
+
+    .sample-app { min-height: 100%; padding: 18px 20px 32px; background: #f7f7f8; }
+    .sample-app h1 { margin: 0; font-size: 30px; letter-spacing: -.035em; }
+    .sample-app p { margin: 8px 0 24px; color: #686b71; line-height: 1.5; }
+    .sample-card {
+      padding: 18px;
+      border: 1px solid #e3e4e7;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(20,22,26,.06);
+    }
+    .sample-card + .sample-card { margin-top: 12px; }
+
+    @media (max-height: 939px) { .phone-frame { zoom: 0.9; } }
+    @media (max-height: 851px) { .phone-frame { zoom: 0.82; } }
+    @media (max-height: 781px) { .phone-frame { zoom: 0.74; } }
+    @media (max-height: 711px) { .phone-frame { zoom: 0.66; } }
+    @media (max-width: 480px) {
+      body { padding: 0; display: block; }
+      .phone-frame { width: 100%; height: 100dvh; padding: 0; border-radius: 0; background: none; box-shadow: none; zoom: 1; }
+      .phone-frame::before, .phone-frame::after, .hardware-button { display: none; }
+      .phone-screen { width: 100%; height: 100%; border-radius: 0; }
+    }
+  </style>
+  <style>
+    @layer od-layout {
+      [hidden]:not([hidden="until-found" i]) { display: none !important; }
+      dialog:not([open]) { display: none !important; }
+
+      :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+      .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+      .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+      .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+      .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+      .od-fill    { flex: 1 1 0; min-width: 0; }
+      .od-fixed   { flex: none; }
+      .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+      .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+      :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+      .od-tile { display: grid; grid-template-rows: auto 1fr; }
+      :where(.od-tile) > :where(*) { display: block; }
+
+      .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+      .od-media-cover { object-fit: cover; }
+
+      .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+      .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+      .od-clamp-2 { -webkit-line-clamp: 2; }
+      .od-clamp-3 { -webkit-line-clamp: 3; }
+      .od-lines-2 { min-height: calc(2 * 1.4em); }
+      .od-nowrap  { white-space: nowrap; }
+      .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+
+      .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+      .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+      .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+                 padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+      .od-rail::-webkit-scrollbar { display: none; }
+      :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+      :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+      .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+      .od-touch  { min-width: 44px; min-height: 44px; }
+    }
+    :root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+
+    :root{
+      --mm-bg:#14110F;
+      --mm-surface:#1E1A16;
+      --mm-raised:#2A241E;
+      --mm-text:#F6EFE5;
+      --mm-text-2:#B8A897;
+      --mm-accent:#E08A63;
+      --mm-sage:#9DBB92;
+      --mm-like:#8FBF86;
+      --mm-dislike:#E0786A;
+      --mm-border:#3A3128;
+      --mm-line:#2B241D;
+      --mm-font-display:'Fraunces', Georgia, 'Times New Roman', serif;
+      --mm-font-ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mm-r-card:16px;
+      --mm-r-input:12px;
+    }
+
+    html{ background:#0F0C0A; }
+    body{
+      display:block;
+      padding:0;
+      min-height:100dvh;
+      background:#0F0C0A;
+      color:var(--mm-text);
+      font-family:var(--mm-font-ui);
+      -webkit-font-smoothing:antialiased;
+    }
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      opacity:.022;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size:180px 180px;
+    }
+
+    .board-bar{
+      position:sticky;
+      top:0;
+      z-index:40;
+      display:flex;
+      align-items:center;
+      gap:28px;
+      padding:16px 28px;
+      background:#100D0B;
+      border-bottom:1px solid #241E18;
+    }
+    .board-brand{display:flex;flex-direction:column;gap:3px;flex:none}
+    .board-word{display:flex;align-items:center;gap:10px}
+    .board-dot{width:10px;height:10px;border-radius:3px;background:var(--mm-accent);display:inline-block}
+    .board-word b{font-family:var(--mm-font-display);font-weight:600;font-size:22px;letter-spacing:-.01em;color:var(--mm-text)}
+    .board-sub{font:400 11.5px/1.3 var(--mm-font-ui);color:#93826F;letter-spacing:.01em}
+    .board-switch{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px;scrollbar-width:none}
+    .board-switch::-webkit-scrollbar{display:none}
+    .sw{
+      display:inline-flex;align-items:center;gap:7px;
+      height:34px;padding:0 12px;border-radius:999px;
+      border:1px solid #2E2822;background:transparent;color:#B8A897;
+      font:500 12.5px/1 var(--mm-font-ui);white-space:nowrap;cursor:pointer;
+      transition:background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .sw b{font-weight:600;color:#7E7062;font-variant-numeric:tabular-nums;font-size:11px}
+    .sw:hover{border-color:#4A3F33;color:var(--mm-text)}
+    .sw[aria-current="true"]{background:var(--mm-text);border-color:var(--mm-text);color:#14110F}
+    .sw[aria-current="true"] b{color:#7A5A44}
+    .sw:focus-visible{outline:2px solid var(--mm-accent);outline-offset:2px}
+
+    .board{
+      position:relative;
+      z-index:1;
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(430px, 1fr));
+      gap:44px 28px;
+      padding:36px 28px 120px;
+      max-width:1520px;
+      margin:0 auto;
+      justify-items:center;
+      align-items:start;
+    }
+    .device{
+      margin:0;
+      width:414px;
+      max-width:100%;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      scroll-margin-top:104px;
+    }
+    .device-meta{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:flex-start;
+      gap:10px 12px;
+      width:100%;
+    }
+    .device-num{
+      font:600 11px/1 var(--mm-font-ui);
+      letter-spacing:.12em;
+      color:#8C7B68;
+      font-variant-numeric:tabular-nums;
+      padding-top:6px;
+      flex:none;
+    }
+    .device-text{flex:1;min-width:120px}
+    .device-name{font-family:var(--mm-font-display);font-weight:600;font-size:20px;line-height:1.15;color:var(--mm-text);display:block}
+    .device-hint{font:400 11.5px/1.4 var(--mm-font-ui);color:#93826F;display:block;margin-top:2px}
+    .device-states{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:100%}
+    .st-btn{
+      height:26px;padding:0 9px;border-radius:999px;
+      border:1px solid #2E2822;background:transparent;color:#9C8B7B;
+      font:500 11px/1 var(--mm-font-ui);cursor:pointer;white-space:nowrap;
+    }
+    .st-btn:hover{border-color:#4A3F33;color:var(--mm-text)}
+    .st-btn[aria-pressed="true"]{background:#2A241E;color:var(--mm-text);border-color:#54473A}
+    .st-btn:focus-visible{outline:2px solid var(--mm-accent);outline-offset:2px}
+    .frame-slot{position:relative;width:414px;max-width:100%}
+    .frame-slot .phone-frame{zoom:1}
+    .device.is-current .device-name{color:var(--mm-accent)}
+    .device.is-current .device-num{color:var(--mm-accent)}
+
+    .phone-frame{ --phone-screen-width:390px; --phone-screen-height:844px; }
+
+    .mm-app{
+      height:100%;
+      display:grid;
+      grid-template-rows:auto minmax(0,1fr) auto;
+      background:var(--mm-bg);
+      color:var(--mm-text);
+      font-family:var(--mm-font-ui);
+      font-size:16px;
+    }
+    .phone-screen{ --phone-system-fg:#F6EFE5; --phone-screen-bg:#14110F; }
+    .phone-content{ background:var(--mm-bg); }
+    .phone-screen::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      z-index:6;
+      pointer-events:none;
+      opacity:.028;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+      background-size:160px 160px;
+    }
+
+    .mm-scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:none;position:relative;z-index:1}
+    .mm-scroll::-webkit-scrollbar{display:none}
+    .mm-body{padding:0 20px 28px;display:flex;flex-direction:column;gap:18px}
+    .mm-body-tight{gap:14px}
+    .mm-head{display:flex;align-items:center;gap:10px;padding:4px 20px 14px;position:relative;z-index:2}
+    .mm-head-text{flex:1;min-width:0}
+    .mm-head-act{flex:none;display:flex;gap:4px;align-items:center}
+    .mm-eyebrow{font:600 10.5px/1 var(--mm-font-ui);letter-spacing:.13em;text-transform:uppercase;color:#A08E7C;display:block}
+    .mm-title{
+      margin:2px 0 0;
+      font-family:var(--mm-font-display);
+      font-weight:600;
+      font-size:28px;
+      line-height:1.1;
+      letter-spacing:-.015em;
+      color:var(--mm-text);
+    }
+    .mm-title-sm{font-size:22px;letter-spacing:-.01em}
+    .mm-title-xl{font-size:33px;line-height:1.08}
+    .mm-lead{margin:0;font:400 15px/1.55 var(--mm-font-ui);color:#D6C9BA}
+    .mm-meta{font:400 12.5px/1.45 var(--mm-font-ui);color:var(--mm-text-2);margin:0}
+    .mm-meta-strong{font-weight:500;color:#D9CBB9}
+    .mm-brand{font:600 10.5px/1.3 var(--mm-font-ui);letter-spacing:.1em;text-transform:uppercase;color:#B7A48F;display:block}
+    .mm-food-name{font:500 15px/1.35 var(--mm-font-ui);color:var(--mm-text);display:block}
+    .mm-h2{margin:0;font-family:var(--mm-font-display);font-weight:600;font-size:19px;line-height:1.2;color:var(--mm-text)}
+    .mm-footnote{font:400 11.5px/1.55 var(--mm-font-ui);color:#8C7B6A;margin:0}
+    .mm-center{text-align:center}
+
+    .mm-card{background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);padding:16px}
+    .mm-card-flat{background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);overflow:hidden}
+
+    .mm-btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      min-height:48px;padding:0 16px;border-radius:var(--mm-r-input);
+      border:1px solid transparent;font:600 14.5px/1.2 var(--mm-font-ui);
+      cursor:pointer;text-align:center;
+      transition:background-color .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease;
+    }
+    .mm-btn .od-icon{--od-icon-size:18px}
+    .mm-btn-block{width:100%;min-height:52px}
+    .mm-btn-sm{min-height:44px;font-size:12.5px;padding:0 12px;border-radius:10px;gap:6px}
+    .mm-btn-sm .od-icon{--od-icon-size:15px}
+    .mm-btn-primary{background:var(--mm-accent);color:#171310;border-color:var(--mm-accent)}
+    .mm-btn-primary:hover{background:#E89B78;border-color:#E89B78}
+    .mm-btn-primary:active{background:#D07E58;border-color:#D07E58}
+    .mm-btn-ghost{background:transparent;color:var(--mm-text);border-color:var(--mm-border)}
+    .mm-btn-ghost:hover{background:#241F1A;border-color:#4A3F33}
+    .mm-btn-ghost:active{background:#2A241E}
+    .mm-btn-danger{background:transparent;color:#F0A296;border-color:rgba(224,120,106,.45)}
+    .mm-btn-danger:hover{background:rgba(224,120,106,.12)}
+    .mm-btn:disabled{opacity:.5;cursor:not-allowed}
+    .mm-btn:focus-visible,.mm-icon-btn:focus-visible,.mm-chip:focus-visible,.mm-food-row:focus-visible,.mm-mini:focus-visible,.mm-stat:focus-visible,.mm-check:focus-visible,.mm-vote-opt:focus-visible,.mm-link:focus-visible,.mm-buy:focus-visible,.mm-photo:focus-within{
+      outline:2px solid var(--mm-accent);outline-offset:2px;
+    }
+
+    .mm-icon-btn{
+      width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+      border-radius:12px;border:1px solid transparent;background:transparent;color:var(--mm-text-2);cursor:pointer;
+      transition:background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .mm-icon-btn .od-icon{--od-icon-size:21px}
+    .mm-icon-btn:hover{background:#241F1A;color:var(--mm-text);border-color:var(--mm-border)}
+
+    .mm-tabs{
+      display:grid;grid-template-columns:repeat(5,1fr);
+      border-top:1px solid var(--mm-border);
+      background:var(--mm-surface);
+      padding:6px 8px 8px;
+    }
+    .mm-tab{
+      min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+      background:none;border:0;border-radius:12px;color:var(--mm-text-2);cursor:pointer;
+      font:500 10.5px/1 var(--mm-font-ui);letter-spacing:.01em;
+    }
+    .mm-tab .od-icon{--od-icon-size:22px}
+    .mm-tab:hover{color:var(--mm-text);background:#241F1A}
+    .mm-tab.is-on{color:var(--mm-accent)}
+
+    .mm-label{display:block;font:600 12px/1.35 var(--mm-font-ui);letter-spacing:.02em;color:var(--mm-text-2);margin:0 0 6px}
+    .mm-input{
+      width:100%;min-height:48px;border-radius:var(--mm-r-input);
+      background:#171310;border:1px solid var(--mm-border);color:var(--mm-text);
+      font:400 16px/1.4 var(--mm-font-ui);padding:10px 14px;appearance:none;
+    }
+    .mm-input::placeholder{color:#A08F7F}
+    .mm-input:focus{outline:none;border-color:var(--mm-accent);box-shadow:0 0 0 1px var(--mm-accent)}
+    .mm-input[aria-invalid="true"]{border-color:var(--mm-dislike);box-shadow:0 0 0 1px rgba(224,120,106,.5)}
+    .mm-unit{position:relative}
+    .mm-unit .mm-input{padding-right:52px}
+    .mm-unit span{
+      position:absolute;right:14px;top:50%;transform:translateY(-50%);
+      font:500 13px/1 var(--mm-font-ui);color:var(--mm-text-2);pointer-events:none;
+    }
+    .mm-err{font:500 12.5px/1.45 var(--mm-font-ui);color:#F0A296;margin:6px 0 0;display:flex;gap:6px;align-items:flex-start}
+    .mm-err::before{content:"";width:4px;height:4px;border-radius:50%;background:#F0A296;margin-top:8px;flex:none}
+    .mm-search{position:relative}
+    .mm-search .od-icon{--od-icon-size:18px;position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mm-text-2);pointer-events:none}
+    .mm-search-input{padding-left:42px}
+    .mm-search-input::-webkit-search-cancel-button{filter:invert(.8)}
+
+    .mm-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 2px;scroll-padding-inline:20px}
+    .mm-chips::-webkit-scrollbar{display:none}
+    .mm-chip{
+      flex:none;min-height:44px;padding:0 15px;border-radius:999px;
+      border:1px solid var(--mm-border);background:transparent;color:var(--mm-text-2);
+      font:500 14px/1 var(--mm-font-ui);white-space:nowrap;cursor:pointer;
+      transition:background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .mm-chip:hover{border-color:#54473A;color:var(--mm-text)}
+    .mm-chip.is-on{background:var(--mm-text);border-color:var(--mm-text);color:#171310;font-weight:600}
+    .mm-count{font:500 11.5px/1.3 var(--mm-font-ui);letter-spacing:.04em;text-transform:uppercase;color:#9C8B7B;margin:0}
+
+    .mm-scan-cta{justify-content:flex-start;gap:10px;padding:0 14px}
+    .mm-scan-cta .od-icon:first-child{--od-icon-size:19px;color:var(--mm-accent)}
+    .mm-cta-end{margin-left:auto;display:inline-flex;color:var(--mm-text-2)}
+    .mm-cta-end .od-icon{--od-icon-size:16px}
+
+    .mm-list{background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);overflow:hidden}
+    .mm-food-row{
+      display:flex;align-items:center;gap:12px;width:100%;padding:12px;
+      background:none;border:0;border-top:1px solid var(--mm-line);
+      text-align:left;color:inherit;cursor:pointer;min-height:78px;
+    }
+    .mm-food-row:first-child{border-top:0}
+    .mm-food-row:hover{background:#241F1A}
+    .mm-thumb{
+      flex:none;width:52px;height:60px;border-radius:10px;
+      background:var(--mm-raised);border:1px solid var(--mm-border);
+      display:flex;align-items:center;justify-content:center;overflow:hidden;
+    }
+    .mm-thumb-sm{width:42px;height:48px;border-radius:8px}
+    .mm-thumb .mm-pack{width:38px;height:47px}
+    .mm-thumb-sm .mm-pack{width:30px;height:37px}
+    .mm-food-body{flex:1;min-width:0;display:grid;gap:3px}
+    .mm-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .mm-row-meta .mm-meta{font-size:11.5px}
+    .mm-row-end{flex:none;display:inline-flex;align-items:center;color:#8C7B6A}
+    .mm-row-end .od-icon{--od-icon-size:17px}
+
+    .mm-vb{
+      display:inline-flex;align-items:center;gap:4px;height:23px;padding:0 8px;
+      border-radius:999px;font:600 11px/1 var(--mm-font-ui);
+      border:1px solid;white-space:nowrap;
+    }
+    .mm-vb .od-icon{--od-icon-size:12px}
+    .mm-vb-like{color:#A6CF9E;border-color:rgba(143,191,134,.38);background:rgba(143,191,134,.1)}
+    .mm-vb-dislike{color:#F0A296;border-color:rgba(224,120,106,.4);background:rgba(224,120,106,.1)}
+    .mm-vb-untried{color:#CBBBA9;border-color:var(--mm-border);background:transparent}
+
+    .mm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .mm-stat{
+      display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+      background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);
+      padding:12px;text-align:left;cursor:pointer;color:var(--mm-text);min-height:76px;
+    }
+    .mm-stat:hover{background:#241F1A;border-color:#4A3F33}
+    .mm-stat-num{font-family:var(--mm-font-display);font-weight:600;font-size:26px;line-height:1;letter-spacing:-.01em}
+    .mm-stat-label{font:500 11.5px/1.25 var(--mm-font-ui);color:var(--mm-text-2)}
+    .mm-stat:nth-child(1) .mm-stat-num{color:var(--mm-like)}
+    .mm-stat:nth-child(2) .mm-stat-num{color:var(--mm-dislike)}
+    .mm-stat:nth-child(3) .mm-stat-num{color:var(--mm-text)}
+
+    .mm-hero{display:flex;align-items:center;gap:14px}
+    .mm-avatar{
+      width:72px;height:72px;border-radius:50%;flex:none;overflow:hidden;
+      background:var(--mm-raised);border:1px solid var(--mm-border);
+      display:flex;align-items:center;justify-content:center;color:var(--mm-sage);
+    }
+    .mm-avatar .od-icon{--od-icon-size:30px}
+    .mm-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+    .mm-name{margin:0;font-family:var(--mm-font-display);font-weight:600;font-size:24px;line-height:1.1;color:var(--mm-text)}
+    .mm-hero-body{flex:1;min-width:0;display:grid;gap:3px}
+    .mm-hero-body .mm-meta{font-size:12px}
+
+    .mm-sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .mm-link{
+      display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 2px;
+      background:none;border:0;color:var(--mm-accent);font:600 12.5px/1 var(--mm-font-ui);cursor:pointer;
+    }
+    .mm-link:hover{color:#F0A47F}
+    .mm-link .od-icon{--od-icon-size:14px}
+
+    .mm-group{display:flex;flex-direction:column;gap:8px}
+    .mm-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px}
+    .mm-group-head .mm-meta{font-variant-numeric:tabular-nums}
+
+    .mm-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .mm-quick-card{
+      display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+      background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);
+      padding:14px;text-align:left;color:var(--mm-text);cursor:pointer;min-height:104px;
+    }
+    .mm-quick-card:hover{background:#241F1A;border-color:#4A3F33}
+    .mm-quick-icon{width:34px;height:34px;border-radius:9px;background:var(--mm-raised);border:1px solid var(--mm-border);display:flex;align-items:center;justify-content:center;color:var(--mm-accent)}
+    .mm-quick-icon .od-icon{--od-icon-size:17px}
+    .mm-quick-title{font:600 13.5px/1.3 var(--mm-font-ui);margin-top:auto}
+    .mm-quick-meta{font:400 11.5px/1.35 var(--mm-font-ui);color:var(--mm-text-2)}
+
+    .mm-local{display:flex;gap:12px;align-items:flex-start}
+    .mm-local .od-icon{--od-icon-size:19px;color:var(--mm-sage);flex:none;margin-top:2px}
+    .mm-local-body{display:grid;gap:4px;min-width:0}
+    .mm-local-title{font:600 13.5px/1.3 var(--mm-font-ui);color:var(--mm-text)}
+
+    .mm-dislike{background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);overflow:hidden}
+    .mm-dislike-main{
+      display:flex;align-items:center;gap:12px;width:100%;padding:12px;
+      background:none;border:0;text-align:left;color:inherit;cursor:pointer;
+    }
+    .mm-dislike-main:hover{background:#241F1A}
+    .mm-dislike-foot{
+      display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+      padding:10px 12px 12px 24px;border-top:1px solid var(--mm-line);
+    }
+    .mm-dislike-foot .mm-meta{max-width:180px;font-size:11.5px}
+
+    .mm-affbox{display:flex;gap:10px;align-items:flex-start;background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-input);padding:12px 14px}
+    .mm-affbox .od-icon{--od-icon-size:16px;color:var(--mm-sage);margin-top:2px;flex:none}
+    .mm-affbox p{margin:0;font:400 12px/1.55 var(--mm-font-ui);color:#C4B4A2}
+    .mm-affbox strong{color:var(--mm-text);font-weight:600}
+
+    .mm-progress-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
+    .mm-progress{height:4px;border-radius:999px;background:#2A241E;overflow:hidden;border:1px solid #332B23}
+    .mm-progress span{display:block;height:100%;background:var(--mm-accent)}
+
+    .mm-shop-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px}
+    .mm-shop-name{font:600 13.5px/1 var(--mm-font-ui);color:var(--mm-text)}
+    .mm-aff{font:500 9.5px/1 var(--mm-font-ui);letter-spacing:.04em;text-transform:uppercase;color:#9C8B7B;border:1px solid #3A3128;border-radius:999px;padding:4px 7px;white-space:nowrap}
+    .mm-shop-head .mm-meta{margin-left:auto;font-size:11px}
+    .mm-shop-item{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 4px;border-top:1px solid var(--mm-line)}
+    .mm-shop-item:first-child{border-top:0}
+    .mm-check{
+      width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;
+      background:none;border:0;cursor:pointer;
+    }
+    .mm-check-box{
+      width:24px;height:24px;border-radius:7px;border:1px solid #4A3F33;
+      display:flex;align-items:center;justify-content:center;background:#171310;color:#14110F;
+      transition:background-color .15s ease, border-color .15s ease;
+    }
+    .mm-check-box .od-icon{--od-icon-size:14px;stroke-width:3}
+    .mm-check.is-on .mm-check-box{background:var(--mm-sage);border-color:var(--mm-sage)}
+    .mm-shop-body{flex:1;min-width:0;display:grid;gap:2px}
+    .mm-shop-body .mm-food-name{font-size:13.5px}
+    .mm-shop-body .mm-brand{font-size:9.5px}
+    .mm-shop-body .mm-meta{font-size:11px}
+    .mm-food-name.is-done{color:#93826F;text-decoration:line-through}
+    .mm-buy-wrap{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+    .mm-buy{
+      display:inline-flex;align-items:center;justify-content:center;gap:5px;
+      min-height:44px;padding:0 12px;border-radius:10px;
+      border:1px solid var(--mm-border);background:transparent;
+      color:var(--mm-text);font:600 12.5px/1 var(--mm-font-ui);text-decoration:none;
+    }
+    .mm-buy .od-icon{--od-icon-size:13px;color:var(--mm-text-2)}
+    .mm-buy:hover{background:#241F1A;border-color:#4A3F33}
+    .mm-buy-wrap .mm-aff{font-size:8px;padding:3px 5px;letter-spacing:.02em}
+
+    .mm-view{
+      position:relative;height:286px;border-radius:var(--mm-r-card);
+      border:1px solid var(--mm-border);background:#0E0C0A;overflow:hidden;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .mm-barcode{width:190px;height:auto;opacity:.2}
+    .mm-corner{position:absolute;width:26px;height:26px;border:2px solid var(--mm-accent);border-radius:6px}
+    .mm-corner.tl{top:18px;left:18px;border-right:0;border-bottom:0;border-top-left-radius:10px}
+    .mm-corner.tr{top:18px;right:18px;border-left:0;border-bottom:0;border-top-right-radius:10px}
+    .mm-corner.bl{bottom:52px;left:18px;border-right:0;border-top:0;border-bottom-left-radius:10px}
+    .mm-corner.br{bottom:52px;right:18px;border-left:0;border-top:0;border-bottom-right-radius:10px}
+    .mm-scanline{
+      position:absolute;left:26px;right:26px;height:2px;border-radius:2px;
+      background:var(--mm-accent);opacity:.85;
+      animation:mm-scan 2.6s ease-in-out infinite alternate;
+    }
+    @keyframes mm-scan{from{transform:translateY(-92px)}to{transform:translateY(60px)}}
+    .mm-view-foot{
+      position:absolute;left:0;right:0;bottom:0;padding:11px 14px;
+      background:rgba(20,17,15,.94);border-top:1px solid #2B241D;
+      text-align:center;font:500 11.5px/1.3 var(--mm-font-ui);color:#D6C9BA;
+    }
+    .mm-view.is-lit{border-color:rgba(224,138,99,.55)}
+
+    .mm-ean-card{display:flex;align-items:center;gap:12px}
+    .mm-ean{font:500 14px/1.4 var(--mm-font-ui);letter-spacing:.08em;color:var(--mm-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .mm-ean-card .mm-icon-btn{margin-left:auto}
+
+    .mm-art{padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px}
+    .mm-art .mm-pack{width:126px;height:156px}
+    .mm-art-cap{font:500 10px/1.2 var(--mm-font-ui);letter-spacing:.08em;text-transform:uppercase;color:#8C7B6A}
+    .mm-detail-head{display:grid;gap:5px}
+    .mm-detail-name{margin:0;font-family:var(--mm-font-display);font-weight:600;font-size:25px;line-height:1.15;letter-spacing:-.01em;color:var(--mm-text)}
+    .mm-chips-static{display:flex;flex-wrap:wrap;gap:6px}
+    .mm-chip-static{
+      display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:999px;
+      background:var(--mm-raised);border:1px solid var(--mm-border);
+      font:500 12px/1 var(--mm-font-ui);color:#E4D6C5;
+    }
+    .mm-verdict-panel{background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);padding:14px 16px;display:grid;gap:8px}
+    .mm-verdict-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .mm-verdict-label{font:600 11px/1 var(--mm-font-ui);letter-spacing:.08em;text-transform:uppercase;color:#A08E7C}
+    .mm-quote{
+      margin:0;font-family:var(--mm-font-display);font-style:italic;font-weight:500;
+      font-size:15px;line-height:1.5;color:#E7DACB;
+    }
+    .mm-vote-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .mm-vote-btn{background:transparent;border:1px solid var(--mm-border);color:var(--mm-text);min-height:50px;font-weight:600}
+    .mm-vote-btn .od-icon{--od-icon-size:17px}
+    .mm-vote-btn.is-like{color:#A6CF9E;border-color:rgba(143,191,134,.45);background:rgba(143,191,134,.1)}
+    .mm-vote-btn.is-dislike{color:#F0A296;border-color:rgba(224,120,106,.45);background:rgba(224,120,106,.1)}
+    .mm-nutri{display:flex;flex-direction:column}
+    .mm-nutri-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--mm-line)}
+    .mm-nutri-row:first-child{border-top:0}
+    .mm-nutri-row .mm-meta{font-size:12.5px}
+    .mm-nutri-val{font:600 13px/1.3 var(--mm-font-ui);color:var(--mm-text);white-space:nowrap}
+    .mm-copy{font:400 13.5px/1.65 var(--mm-font-ui);color:#D6C9BA;margin:0}
+    .mm-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+    .mm-card-title .mm-h2{font-size:17px}
+
+    .mm-empty{
+      display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+      padding:34px 20px;border:1px dashed #3A3128;border-radius:var(--mm-r-card);
+      background:rgba(30,26,22,.5);
+    }
+    .mm-empty-icon{
+      width:58px;height:58px;border-radius:50%;background:var(--mm-raised);
+      border:1px solid var(--mm-border);display:flex;align-items:center;justify-content:center;color:var(--mm-text-2);
+    }
+    .mm-empty-icon .od-icon{--od-icon-size:25px}
+    .mm-empty h3{margin:2px 0 0;font-family:var(--mm-font-display);font-weight:600;font-size:19px;line-height:1.2;color:var(--mm-text)}
+    .mm-empty p{margin:0;font:400 13px/1.55 var(--mm-font-ui);color:var(--mm-text-2);max-width:250px}
+    .mm-empty-actions{display:flex;flex-direction:column;gap:8px;width:100%;max-width:240px;margin-top:6px}
+    .mm-empty-actions .mm-btn{min-height:46px}
+    .mm-icon-error{color:var(--mm-dislike);border-color:rgba(224,120,106,.4)}
+
+    .mm-sk{display:block;background:#2A241E;border-radius:7px;animation:mm-pulse 1.4s ease-in-out infinite}
+    .mm-skel{background:var(--mm-surface);border:1px solid var(--mm-border);border-radius:var(--mm-r-card);padding:4px 0}
+    .mm-skrow{display:flex;align-items:center;gap:12px;padding:14px 12px;border-top:1px solid var(--mm-line)}
+    .mm-skrow:first-child{border-top:0}
+    .mm-sk-thumb{width:52px;height:60px;border-radius:10px;flex:none}
+    .mm-sk-lines{flex:1;display:grid;gap:8px}
+    .mm-sk-l1{width:38%;height:9px}
+    .mm-sk-l2{width:72%;height:13px}
+    .mm-sk-l3{width:52%;height:9px}
+    @keyframes mm-pulse{0%,100%{opacity:.55}50%{opacity:.95}}
+
+    .mm-onb{gap:22px;padding-top:6px}
+    .mm-brandline{display:flex;align-items:center;gap:9px;margin-bottom:2px}
+    .mm-logo{
+      width:30px;height:30px;border-radius:9px;background:var(--mm-raised);
+      border:1px solid var(--mm-border);display:inline-flex;align-items:center;justify-content:center;color:var(--mm-accent);
+    }
+    .mm-logo .od-icon{--od-icon-size:17px}
+    .mm-brandline span:last-child{font:600 13px/1 var(--mm-font-ui);letter-spacing:.04em;color:var(--mm-text)}
+    .mm-photo-row{display:flex;align-items:center;gap:14px}
+    .mm-photo{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;cursor:pointer}
+    .mm-photo-frame{
+      width:88px;height:88px;border-radius:50%;overflow:hidden;
+      border:1.5px dashed #54473A;background:#1B1713;
+      display:flex;align-items:center;justify-content:center;color:var(--mm-text-2);
+    }
+    .mm-photo-frame .od-icon{--od-icon-size:25px}
+    .mm-photo-frame img{width:100%;height:100%;object-fit:cover;display:block}
+    .mm-photo-text{font:500 11.5px/1.2 var(--mm-font-ui);color:var(--mm-accent)}
+    .mm-photo-row .mm-meta{font-size:11.5px;line-height:1.5}
+    .mm-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+    .mm-form{display:flex;flex-direction:column;gap:16px}
+    .mm-foot{
+      padding:12px 20px 20px;border-top:1px solid var(--mm-border);
+      background:var(--mm-surface);display:flex;flex-direction:column;gap:9px;
+    }
+    .mm-foot-note{display:flex;align-items:center;gap:6px;justify-content:center;margin:0;font:400 11px/1.4 var(--mm-font-ui);color:#9C8B7B}
+    .mm-foot-note .od-icon{--od-icon-size:13px}
+
+    .mm-set{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;background:none;border:0;border-top:1px solid var(--mm-line);text-align:left;color:inherit;cursor:pointer;min-height:58px}
+    .mm-set:first-child{border-top:0}
+    .mm-set:hover{background:#241F1A}
+    .mm-set-static{cursor:default}
+    .mm-set-static:hover{background:none}
+    .mm-set-icon{width:36px;height:36px;border-radius:10px;background:var(--mm-raised);border:1px solid var(--mm-border);display:flex;align-items:center;justify-content:center;color:var(--mm-text-2);flex:none}
+    .mm-set-icon .od-icon{--od-icon-size:17px}
+    .mm-set-body{flex:1;min-width:0;display:grid;gap:2px}
+    .mm-set-title{font:500 14px/1.35 var(--mm-font-ui);color:var(--mm-text)}
+    .mm-set-meta{font:400 11.5px/1.4 var(--mm-font-ui);color:var(--mm-text-2)}
+    .mm-set-end{flex:none;display:inline-flex;color:#8C7B6A}
+    .mm-set-end .od-icon{--od-icon-size:16px}
+    .mm-set-danger .mm-set-title{color:#F0A296}
+    .mm-set-danger .mm-set-icon{color:var(--mm-dislike);border-color:rgba(224,120,106,.35)}
+    .mm-set-profile .mm-avatar{width:40px;height:40px}
+    .mm-set-profile .mm-avatar .od-icon{--od-icon-size:20px}
+    .mm-acc{padding:2px 16px 16px;font:400 12.5px/1.65 var(--mm-font-ui);color:#C4B4A2}
+    .mm-acc p{margin:0}
+    .mm-acc p + p{margin-top:8px}
+
+    .mm-overlay{position:absolute;inset:0;z-index:18;display:flex;align-items:flex-end}
+    .mm-scrim{
+      position:absolute;inset:0;background:rgba(10,8,7,.64);
+      opacity:0;transition:opacity .2s ease;border:0;padding:0;cursor:pointer;
+    }
+    .mm-overlay.is-open .mm-scrim{opacity:1}
+    .mm-sheet-host{position:relative;width:100%;display:flex;justify-content:center;align-items:flex-end;max-height:100%;pointer-events:none}
+    .mm-sheet{
+      pointer-events:auto;width:100%;max-height:88%;overflow-y:auto;
+      background:var(--mm-surface);border-top:1px solid #443A2F;
+      border-radius:24px 24px 0 0;
+      padding:8px 20px calc(18px + var(--phone-safe-bottom,34px));
+      transform:translateY(26px);opacity:0;
+      transition:transform .24s cubic-bezier(.2,.8,.3,1), opacity .18s ease;
+    }
+    .mm-overlay.is-open .mm-sheet{transform:none;opacity:1}
+    .mm-sheet-grab{width:38px;height:4px;border-radius:999px;background:#4A3F33;margin:2px auto 14px}
+    .mm-sheet-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:16px}
+    .mm-sheet-title{margin:2px 0 4px;font-family:var(--mm-font-display);font-weight:600;font-size:23px;line-height:1.15;letter-spacing:-.01em;color:var(--mm-text)}
+    .mm-sheet-head .mm-icon-btn{margin:-6px -8px 0 auto}
+    .mm-sheet .mm-meta{display:block}
+    .mm-vote-group{display:grid;gap:8px;margin-bottom:16px}
+    .mm-vote-opt{
+      position:relative;display:flex;align-items:center;gap:12px;
+      padding:12px 14px;border-radius:14px;border:1px solid var(--mm-border);
+      background:#1B1713;cursor:pointer;min-height:64px;
+      transition:border-color .15s ease, background-color .15s ease;
+    }
+    .mm-vote-opt:hover{border-color:#54473A}
+    .mm-sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+    .mm-vote-opt:has(input:checked){border-color:var(--mm-accent);background:rgba(224,138,99,.09)}
+    .mm-vote-opt:has(input:focus-visible){outline:2px solid var(--mm-accent);outline-offset:2px}
+    .mm-vote-icon{width:40px;height:40px;border-radius:11px;background:var(--mm-raised);border:1px solid var(--mm-border);display:flex;align-items:center;justify-content:center;flex:none;color:var(--mm-text-2)}
+    .mm-vote-icon .od-icon{--od-icon-size:19px}
+    .mm-vote-opt[data-tone="like"] .mm-vote-icon{color:var(--mm-like)}
+    .mm-vote-opt[data-tone="dislike"] .mm-vote-icon{color:var(--mm-dislike)}
+    .mm-vote-text{flex:1;min-width:0;display:grid;gap:2px}
+    .mm-vote-label{font:600 15px/1.2 var(--mm-font-ui);color:var(--mm-text)}
+    .mm-vote-text .mm-meta{font-size:11.5px}
+    .mm-vote-check{width:22px;height:22px;border-radius:50%;border:1px solid #4A3F33;display:flex;align-items:center;justify-content:center;color:#171310;flex:none;opacity:0}
+    .mm-vote-check .od-icon{--od-icon-size:13px}
+    .mm-vote-opt:has(input:checked) .mm-vote-check{opacity:1;background:var(--mm-accent);border-color:var(--mm-accent)}
+    .mm-sheet .mm-textarea{min-height:78px;resize:none;line-height:1.5}
+    .mm-sheet-actions{margin-top:14px}
+    .mm-sheet-err{margin-top:12px}
+
+    .mm-overlay.is-modal{align-items:center}
+    .mm-overlay.is-modal .mm-sheet-host{align-items:center;justify-content:center;padding:20px}
+    .mm-modal{
+      pointer-events:auto;width:100%;max-width:326px;
+      background:var(--mm-surface);border:1px solid #4A3F33;border-radius:20px;
+      padding:20px;transform:translateY(14px) scale(.98);opacity:0;
+      transition:transform .2s ease, opacity .16s ease;
+    }
+    .mm-overlay.is-open .mm-modal{transform:none;opacity:1}
+    .mm-modal-title{margin:0 0 8px;font-family:var(--mm-font-display);font-weight:600;font-size:21px;line-height:1.2;color:var(--mm-text)}
+    .mm-modal p{margin:0 0 16px;font:400 13.5px/1.55 var(--mm-font-ui);color:var(--mm-text-2)}
+    .mm-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .mm-modal-actions .mm-btn{min-height:46px}
+
+    .mm-toast{
+      position:absolute;left:18px;right:18px;bottom:112px;z-index:25;
+      display:flex;align-items:center;gap:8px;
+      background:#2A241E;border:1px solid #4A3F33;border-radius:12px;
+      padding:12px 14px;color:var(--mm-text);
+      font:500 12.5px/1.45 var(--mm-font-ui);
+      opacity:0;transform:translateY(8px);
+      transition:opacity .18s ease, transform .18s ease;
+      pointer-events:none;
+    }
+    .mm-toast.is-on{opacity:1;transform:none}
+
+    @media (prefers-reduced-motion: reduce){
+      *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+      .mm-scanline{animation:none;transform:translateY(8px)}
+    }
+
+    @media (max-width: 900px){
+      .board{gap:36px 20px;padding:28px 20px 96px}
+      .board-bar{flex-wrap:wrap;gap:12px;padding:14px 20px}
+      .board-switch{order:3;flex-basis:100%;padding-bottom:2px}
+    }
+    @media (max-width: 480px){
+      .board-bar{padding:12px 14px}
+      .board-word b{font-size:19px}
+      .board-sub{display:none}
+      .board{padding:18px 12px 80px;gap:28px;display:flex;flex-direction:column;align-items:stretch}
+      .device{width:100%;scroll-margin-top:0}
+      .device-meta{padding:0 6px}
+      .frame-slot{width:100%}
+      .phone-frame{min-height:100dvh}
+      .mm-toast{bottom:calc(112px + env(safe-area-inset-bottom, 0px))}
+    }
+  </style>
+</head>
+<body>
+  <header class="board-bar">
+    <div class="board-brand">
+      <span class="board-word"><span class="board-dot" aria-hidden="true"></span><b>MiauMenu</b></span>
+      <span class="board-sub">Pamiętnik karm · prototyp · 10 ekranów 390 × 844</span>
+    </div>
+    <nav class="board-switch" id="screen-switch" aria-label="Przełącznik ekranów prototypu"></nav>
+  </header>
+
+  <main class="board" id="board"></main>
+
+  <template id="phone-template">
+    <div class="phone-frame" data-phone-shell data-platform="iphone">
+      <span class="hardware-button silent" aria-hidden="true"></span>
+      <span class="hardware-button volume-up" aria-hidden="true"></span>
+      <span class="hardware-button volume-down" aria-hidden="true"></span>
+      <span class="hardware-button power" aria-hidden="true"></span>
+
+      <section class="phone-screen" data-phone-screen>
+        <main class="phone-content" data-phone-content>
+          <!-- APP CONTENT START -->
+          <!-- APP CONTENT END -->
+        </main>
+
+        <div class="mm-overlay" data-overlay hidden>
+          <button class="mm-scrim" type="button" data-act="overlay-dismiss" tabindex="-1" aria-label="Zamknij panel"></button>
+          <div class="mm-sheet-host" data-sheet-host></div>
+        </div>
+
+        <div class="mm-toast" data-toast role="status" aria-live="polite" hidden></div>
+
+        <div class="status-bar" aria-hidden="true">
+          <span>9:41</span>
+          <span class="status-icons">
+            <svg viewBox="0 0 18 12"><path d="M1 10.5h2V8H1v2.5Zm4 0h2V5.5H5v5Zm4 0h2V3H9v7.5Zm4 0h2V.5h-2v10Z"/></svg>
+            <svg viewBox="0 0 18 12"><path d="M9 11.2 7.2 9.4a2.55 2.55 0 0 1 3.6 0L9 11.2Zm4.1-4.1-1.35 1.35a3.9 3.9 0 0 0-5.5 0L4.9 7.1a5.8 5.8 0 0 1 8.2 0Zm3-3-1.35 1.35a8.15 8.15 0 0 0-11.5 0L1.9 4.1a10.05 10.05 0 0 1 14.2 0Z"/></svg>
+            <svg class="battery" viewBox="0 0 27 12"><path fill-rule="evenodd" d="M2.5 1h19A2.5 2.5 0 0 1 24 3.5v5a2.5 2.5 0 0 1-2.5 2.5h-19A2.5 2.5 0 0 1 0 8.5v-5A2.5 2.5 0 0 1 2.5 1Zm0 1A1.5 1.5 0 0 0 1 3.5v5A1.5 1.5 0 0 0 2.5 10h19A1.5 1.5 0 0 0 23 8.5v-5A1.5 1.5 0 0 0 21.5 2h-19Zm.5 1h17.5A1.5 1.5 0 0 1 22 4.5v3A1.5 1.5 0 0 1 20.5 9H3V3Zm22 1.5a1.5 1.5 0 0 1 0 3v-3Z"/></svg>
+          </span>
+        </div>
+        <div class="dynamic-island" aria-hidden="true"></div>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </section>
+    </div>
+  </template>
+
+  <script>
+    const ICONS = {
+      'arrow-left':'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+      'chevron-right':'<path d="m9 18 6-6-6-6"/>',
+      'chevron-down':'<path d="m6 9 6 6 6-6"/>',
+      'book-open':'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+      'heart':'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+      'shopping-basket':'<path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/>',
+      'scan-line':'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
+      'cat':'<path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M8 14v.5"/><path d="M16 14v.5"/><path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/>',
+      'settings':'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+      'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      'plus':'<path d="M5 12h14"/><path d="M12 5v14"/>',
+      'check':'<path d="M20 6 9 17l-5-5"/>',
+      'x':'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      'camera':'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+      'zap':'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+      'calendar':'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+      'info':'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+      'download':'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+      'shield':'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+      'external-link':'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+      'rotate-ccw':'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+      'refresh':'<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+      'alert-triangle':'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+      'trash':'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+      'pencil':'<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+      'paw':'<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
+      'copy':'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+      'circle':'<circle cx="12" cy="12" r="8"/>',
+      'clock':'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+      'store':'<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/>',
+      'arrow-right':'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'
+    };
+
+    function icon(name){
+      return '<svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (ICONS[name] || '') + '</svg>';
+    }
+
+    function esc(value){
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function(c){
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+      });
+    }
+
+    const MONTHS = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+    function fmtDate(iso){
+      if(!iso) return '';
+      const p = iso.split('-').map(Number);
+      if(p.length !== 3 || !p[0]) return '';
+      return p[2] + ' ' + MONTHS[p[1] - 1] + ' ' + p[0];
+    }
+    function todayISO(){
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function plural(n, one, few, many){
+      const abs = Math.abs(n);
+      if(abs === 1) return one;
+      const r10 = abs % 10, r100 = abs % 100;
+      if(r10 >= 2 && r10 <= 4 && !(r100 >= 12 && r100 <= 14)) return few;
+      return many;
+    }
+    function ageLabel(value){
+      const n = Number(String(value).replace(',', '.'));
+      if(!Number.isFinite(n)) return '';
+      if(Math.abs(n - Math.round(n)) > 0.001) return n.toLocaleString('pl-PL') + ' roku';
+      const v = Math.round(n);
+      const r10 = v % 10, r100 = v % 100;
+      if(v === 1) return v + ' rok';
+      if(r10 >= 2 && r10 <= 4 && !(r100 >= 12 && r100 <= 14)) return v + ' lata';
+      return v + ' lat';
+    }
+
+    const TONES = {
+      chicken:{label:'#C89B63', deep:'#8B6941'},
+      beef:{label:'#A9604A', deep:'#743E2F'},
+      fish:{label:'#6E8C86', deep:'#49635E'},
+      rabbit:{label:'#8A8456', deep:'#5F5A36'},
+      turkey:{label:'#B07E5A', deep:'#7A5337'}
+    };
+
+    function labelLines(x, y, w){
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="3" rx="1.5" fill="#F6EFE5" opacity=".88"/>'
+        + '<rect x="' + (x + 6) + '" y="' + (y + 7) + '" width="' + (w - 12) + '" height="2" rx="1" fill="#F6EFE5" opacity=".52"/>'
+        + '<rect x="' + (x + 10) + '" y="' + (y + 12) + '" width="' + (w - 20) + '" height="2" rx="1" fill="#F6EFE5" opacity=".38"/>';
+    }
+    function paw(cx, cy, color, op){
+      return '<g transform="translate(' + cx + ' ' + cy + ')" fill="' + (color || '#F6EFE5') + '" opacity="' + (op == null ? 0.5 : op) + '">'
+        + '<ellipse cx="0" cy="2.5" rx="5.5" ry="4"/>'
+        + '<circle cx="-7" cy="-4" r="2.1"/><circle cx="-2.4" cy="-6.2" r="2.1"/><circle cx="2.4" cy="-6.2" r="2.1"/><circle cx="7" cy="-4" r="2.1"/>'
+        + '</g>';
+    }
+
+    const PACK = {
+      can: function(t){
+        return '<ellipse cx="50" cy="116" rx="24" ry="3.4" fill="#000" opacity=".3"/>'
+          + '<path d="M20 30h60v64a12 12 0 0 1-12 12H32a12 12 0 0 1-12-12z" fill="' + t.deep + '"/>'
+          + '<ellipse cx="50" cy="30" rx="30" ry="7.5" fill="#E3D2BC"/>'
+          + '<ellipse cx="50" cy="30" rx="24" ry="5" fill="#BFAA90"/>'
+          + '<rect x="20" y="40" width="60" height="48" fill="' + t.label + '"/>'
+          + '<rect x="20" y="40" width="60" height="3" fill="#000" opacity=".16"/>'
+          + labelLines(28, 48, 44)
+          + paw(50, 76);
+      },
+      pouch: function(t){
+        return '<ellipse cx="50" cy="118" rx="23" ry="3" fill="#000" opacity=".28"/>'
+          + '<rect x="24" y="12" width="52" height="102" rx="9" fill="' + t.deep + '"/>'
+          + '<rect x="24" y="12" width="52" height="9" rx="4.5" fill="' + t.label + '"/>'
+          + '<circle cx="50" cy="16.5" r="1.6" fill="' + t.deep + '"/>'
+          + '<rect x="30" y="32" width="40" height="54" rx="3" fill="' + t.label + '"/>'
+          + labelLines(37, 40, 26)
+          + paw(50, 70)
+          + '<path d="M24 100q26 7 52 0v5a9 9 0 0 1-9 9H33a9 9 0 0 1-9-9z" fill="#000" opacity=".14"/>';
+      },
+      bag: function(t){
+        return '<ellipse cx="50" cy="118" rx="25" ry="3" fill="#000" opacity=".28"/>'
+          + '<path d="M22 20h56l-2 88a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8z" fill="' + t.deep + '"/>'
+          + '<rect x="22" y="20" width="56" height="7" rx="2" fill="' + t.label + '"/>'
+          + '<rect x="30" y="36" width="40" height="52" rx="3" fill="' + t.label + '"/>'
+          + labelLines(37, 44, 26)
+          + paw(50, 74);
+      },
+      treats: function(t){
+        return '<ellipse cx="50" cy="116" rx="20" ry="3" fill="#000" opacity=".28"/>'
+          + '<path d="M30 30h40v72a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z" fill="' + t.deep + '"/>'
+          + '<ellipse cx="50" cy="30" rx="20" ry="6" fill="' + t.label + '"/>'
+          + '<ellipse cx="50" cy="30" rx="15" ry="4" fill="' + t.deep + '" opacity=".55"/>'
+          + '<rect x="34" y="44" width="32" height="42" rx="3" fill="' + t.label + '"/>'
+          + labelLines(40, 50, 20)
+          + paw(50, 72, '#F6EFE5', .45);
+      }
+    };
+
+    function packSVG(food, withLabel){
+      const t = TONES[food.tone] || TONES.chicken;
+      const draw = PACK[food.pack] || PACK.can;
+      const labelAttr = withLabel
+        ? 'role="img" aria-label="Ilustracja opakowania ' + esc(food.brand) + ' ' + esc(food.name) + '"'
+        : 'aria-hidden="true" focusable="false"';
+      return '<svg class="mm-pack" viewBox="0 0 100 124" ' + labelAttr + '>' + draw(t) + '</svg>';
+    }
+
+    const FOODS = [
+      {
+        id:'josera-filet', brand:'Josera', name:'Filet Kurczak z Wołowiną', type:'Mokra', pack:'pouch', tone:'chicken',
+        ean:'4022252001427', protein:'11%', texture:'Filet w sosie', weight:'85 g',
+        ingredients:'Mięso i produkty pochodzenia zwierzęcego (kurczak 40%, wołowina 20%), bulion, minerały, olej z łososia.',
+        nutrition:[['Białko','11%'],['Tłuszcz','5,5%'],['Popiół surowy','2%'],['Włókno surowe','0,3%'],['Wilgotność','79%']],
+        verdict:'like', lastTried:'2026-12-06', note:'Zjada całą saszetkę od razu i nie zostawia sosu.'
+      },
+      {
+        id:'purina-pro-plan', brand:'Purina Pro Plan', name:'Sterilised Indyk', type:'Sucha', pack:'bag', tone:'turkey',
+        ean:'7613035987214', protein:'37%', texture:'Krokiet', weight:'3 kg',
+        ingredients:'Indyk 18%, ryż, kukurydza, gluten pszenny, tłuszcz zwierzęcy, suszone jaja, minerały, tauryna.',
+        nutrition:[['Białko','37%'],['Tłuszcz','12%'],['Popiół surowy','7,5%'],['Włókno surowe','3,5%'],['Wilgotność','8%']],
+        verdict:'dislike', lastTried:'2026-11-28', note:'Zostawia prawie połowę miski, woli mokre karmy.'
+      },
+      {
+        id:'animonda-carny', brand:'Animonda', name:'Carny Wołowina', type:'Mokra', pack:'can', tone:'beef',
+        ean:'4012076900019', protein:'11,5%', texture:'Pasztet z kawałkami', weight:'400 g',
+        ingredients:'Wołowina 45%, serce wołowe, wątroba, minerały, olej z krokosza, tauryna.',
+        nutrition:[['Białko','11,5%'],['Tłuszcz','6,5%'],['Popiół surowy','1,8%'],['Włókno surowe','0,4%'],['Wilgotność','78%']],
+        verdict:'like', lastTried:'2026-12-10', note:'Duża puszka wystarcza na dwa posiłki.'
+      },
+      {
+        id:'macs-cat', brand:"Mac's Cat", name:'Kurczak z Jagnięciną', type:'Mokra', pack:'can', tone:'chicken',
+        ean:'4012724000031', protein:'10,5%', texture:'Kawałki w galarecie', weight:'800 g',
+        ingredients:'Kurczak 50%, jagnięcina 15%, bulion, minerały, olej z łososia.',
+        nutrition:[['Białko','10,5%'],['Tłuszcz','6%'],['Popiół surowy','2,2%'],['Włókno surowe','0,3%'],['Wilgotność','80%']],
+        verdict:'like', lastTried:'2026-11-30', note:''
+      },
+      {
+        id:'royal-canin-sensible', brand:'Royal Canin', name:'Sensible 33', type:'Sucha', pack:'bag', tone:'turkey',
+        ean:'3182550760417', protein:'33%', texture:'Krokiet', weight:'4 kg',
+        ingredients:'Ryż, dehydratyzowane mięso drobiowe, kukurydza, gluten pszenny, tłuszcz zwierzęcy, minerały, tauryna.',
+        nutrition:[['Białko','33%'],['Tłuszcz','12%'],['Popiół surowy','6,6%'],['Włókno surowe','2,5%'],['Wilgotność','8%']],
+        verdict:'untried', lastTried:null, note:''
+      },
+      {
+        id:'catz-finefood', brand:'Catz Finefood', name:'Królik z Dynią', type:'Mokra', pack:'can', tone:'rabbit',
+        ean:'4044936106202', protein:'10,8%', texture:'Pasztet', weight:'200 g',
+        ingredients:'Królik 65%, dynia 4%, bulion, minerały, olej z pestek winogron.',
+        nutrition:[['Białko','10,8%'],['Tłuszcz','5,9%'],['Popiół surowy','1,6%'],['Włókno surowe','0,5%'],['Wilgotność','79%']],
+        verdict:'dislike', lastTried:'2026-12-02', note:'Nawet nie ruszyła miski — zapach wyraźnie jej nie podszedł.'
+      },
+      {
+        id:'miamor-filet', brand:'Miamor', name:'Filet z Tuńczyka', type:'Mokra', pack:'pouch', tone:'fish',
+        ean:'4014472005122', protein:'12%', texture:'Filet w sosie', weight:'100 g',
+        ingredients:'Tuńczyk 55%, bulion, minerały, olej z łososia, tauryna.',
+        nutrition:[['Białko','12%'],['Tłuszcz','4%'],['Popiół surowy','1,5%'],['Włókno surowe','0,2%'],['Wilgotność','81%']],
+        verdict:'like', lastTried:'2026-12-11', note:''
+      },
+      {
+        id:'applaws-pumpkin', brand:'Applaws', name:'Kurczak z Dynią', type:'Mokra', pack:'can', tone:'chicken',
+        ean:'5060182760212', protein:'12%', texture:'Kawałki w bulionie', weight:'70 g',
+        ingredients:'Pierś z kurczaka 55%, dynia 5%, bulion ryżowy.',
+        nutrition:[['Białko','12%'],['Tłuszcz','3,5%'],['Popiół surowy','1,4%'],['Włókno surowe','0,6%'],['Wilgotność','82%']],
+        verdict:'untried', lastTried:null, note:''
+      },
+      {
+        id:'smilla-losos', brand:'Smilla', name:'Łosoś i Ryż', type:'Sucha', pack:'bag', tone:'fish',
+        ean:'4056003003184', protein:'30%', texture:'Krokiet', weight:'2 kg',
+        ingredients:'Łosoś 14%, ryż, jęczmień, dehydratyzowany drób, tłuszcz zwierzęcy, minerały, tauryna.',
+        nutrition:[['Białko','30%'],['Tłuszcz','14%'],['Popiół surowy','6%'],['Włókno surowe','3%'],['Wilgotność','9%']],
+        verdict:'untried', lastTried:null, note:''
+      },
+      {
+        id:'cosma-snackies', brand:'Cosma', name:'Snackies Kurczak', type:'Przysmaki', pack:'treats', tone:'chicken',
+        ean:'4044936110124', protein:'45%', texture:'Chrupki liofilizowane', weight:'25 g',
+        ingredients:'Pierś z kurczaka 100%.',
+        nutrition:[['Białko','45%'],['Tłuszcz','18%'],['Popiół surowy','5%'],['Włókno surowe','0,5%'],['Wilgotność','6%']],
+        verdict:'like', lastTried:'2026-12-09', note:'Ulubiony przysmak — reaguje na szelest torebki.'
+      },
+      {
+        id:'trovet-renal', brand:'Trovet', name:'Renal & Oxalat', type:'Sucha', pack:'bag', tone:'turkey',
+        ean:'8719852001476', protein:'26%', texture:'Krokiet', weight:'3 kg',
+        ingredients:'Ryż, tłuszcz zwierzęcy, dehydratyzowane mięso drobiowe, kukurydza, minerały, tauryna.',
+        nutrition:[['Białko','26%'],['Tłuszcz','18%'],['Popiół surowy','6,5%'],['Włókno surowe','1,5%'],['Wilgotność','8%']],
+        verdict:'untried', lastTried:null, note:''
+      },
+      {
+        id:'kitekat-sos', brand:'Kitekat', name:'Wołowina w Sosie', type:'Mokra', pack:'pouch', tone:'beef',
+        ean:'4008429063014', protein:'8%', texture:'Kawałki w sosie', weight:'100 g',
+        ingredients:'Mięso i produkty pochodzenia zwierzęcego (wołowina 4%), zboża, minerały, cukier.',
+        nutrition:[['Białko','8%'],['Tłuszcz','4,5%'],['Popiół surowy','1,6%'],['Włókno surowe','0,3%'],['Wilgotność','82%']],
+        verdict:'untried', lastTried:null, note:''
+      }
+    ];
+
+    const SHOPS = {
+      'Zooplus':{ url:'https://www.zooplus.pl/', label:'zooplus.pl' },
+      'KrakVet':{ url:'https://www.krakvet.pl/', label:'krakvet.pl' },
+      'E-karma':{ url:'https://www.e-karma.pl/', label:'e-karma.pl' }
+    };
+    const SHOP_ORDER = ['Zooplus','KrakVet','E-karma'];
+    const SHOP_FOR = { 'josera-filet':'Zooplus', 'animonda-carny':'Zooplus', 'smilla-losos':'KrakVet', 'applaws-pumpkin':'KrakVet', 'cosma-snackies':'E-karma' };
+
+    const store = {
+      cat:{ name:'Mruczek', age:'4', weight:'4,6', breed:'Europejska krótkowłosa', photo:null },
+      foods: FOODS.map(function(f){ return Object.assign({}, f); }),
+      shopping:[
+        { id:'s1', foodId:'animonda-carny', qty:6, shop:'Zooplus', checked:false },
+        { id:'s2', foodId:'josera-filet', qty:12, shop:'Zooplus', checked:true },
+        { id:'s3', foodId:'smilla-losos', qty:1, shop:'KrakVet', checked:false },
+        { id:'s4', foodId:'applaws-pumpkin', qty:6, shop:'KrakVet', checked:false },
+        { id:'s5', foodId:'cosma-snackies', qty:2, shop:'E-karma', checked:false }
+      ]
+    };
+
+    function foodById(id){
+      return store.foods.find(function(f){ return f.id === id; }) || null;
+    }
+    function inShopping(id){
+      return store.shopping.some(function(s){ return s.foodId === id; });
+    }
+
+    const SCREENS = [
+      { id:'onboarding', n:'01', name:'Onboarding', hint:'Pierwsze uruchomienie', route:'onboarding' },
+      { id:'profile', n:'02', name:'Profil kota', hint:'Statystyki i skróty', route:'profile' },
+      { id:'catalog', n:'03', name:'Baza karm', hint:'Wyszukiwarka i filtry', route:'catalog',
+        states:[['data','Dane'],['loading','Ładowanie'],['error','Błąd'],['empty','Pusty']] },
+      { id:'food', n:'04', name:'Karta karmy', hint:'Szczegóły i werdykt', route:'food', foodId:'josera-filet' },
+      { id:'rate', n:'05', name:'Ocena', hint:'Arkusz reakcji', route:'food', foodId:'animonda-carny', sheet:true },
+      { id:'favorites', n:'06', name:'Ulubione', hint:'Posegregowane wg typu', route:'favorites',
+        states:[['data','Lista'],['empty','Pusty']] },
+      { id:'dislikes', n:'07', name:'Nie lubi', hint:'Ostatnia próba i powrót', route:'dislikes',
+        states:[['data','Lista'],['empty','Pusty']] },
+      { id:'shopping', n:'08', name:'Lista zakupowa', hint:'Sklepy i afiliacja', route:'shopping',
+        states:[['data','Dane'],['empty','Pusty']] },
+      { id:'scanner', n:'09', name:'Skaner EAN', hint:'Kamera lub ręczny kod', route:'scanner',
+        states:[['scan','Skan'],['manual','Ręcznie'],['notfound','Brak'],['error','Błąd']] },
+      { id:'settings', n:'10', name:'Ustawienia', hint:'Dane, eksport, o aplikacji', route:'settings' }
+    ];
+
+    const ROUTE_META = {
+      onboarding:{ name:'Onboarding', hint:'Pierwsze uruchomienie' },
+      profile:{ name:'Profil kota', hint:'Statystyki i skróty' },
+      catalog:{ name:'Baza karm', hint:'Wyszukiwarka, filtry, werdykty' },
+      food:{ name:'Karta karmy', hint:'Szczegóły i werdykt' },
+      favorites:{ name:'Ulubione', hint:'Posegregowane wg typu' },
+      dislikes:{ name:'Nie lubi', hint:'Data ostatniej próby' },
+      shopping:{ name:'Lista zakupowa', hint:'Sklepy i linki afiliacyjne' },
+      scanner:{ name:'Skaner EAN', hint:'Kamera lub ręczny kod' },
+      settings:{ name:'Ustawienia', hint:'Eksport, prywatność, wersja' }
+    };
+
+    const BACK = { food:'catalog', settings:'profile' };
+    const FILTERS = ['Wszystkie','Mokra','Sucha','Przysmaki'];
+
+    const TABS = [
+      { route:'catalog', label:'Baza', icon:'book-open' },
+      { route:'favorites', label:'Ulubione', icon:'heart' },
+      { route:'shopping', label:'Zakupy', icon:'shopping-basket' },
+      { route:'scanner', label:'Skaner', icon:'scan-line' },
+      { route:'profile', label:'Profil', icon:'cat' }
+    ];
+
+    function verdictBadge(v){
+      const map = {
+        like:{ label:'Lubi', ic:'check' },
+        dislike:{ label:'Nie lubi', ic:'x' },
+        untried:{ label:'Nie próbował', ic:'circle' }
+      };
+      const m = map[v] || map.untried;
+      return '<span class="mm-vb mm-vb-' + (map[v] ? v : 'untried') + '">' + icon(m.ic) + m.label + '</span>';
+    }
+
+    function avatarInner(kind){
+      if(store.cat.photo){
+        return '<img src="' + store.cat.photo + '" alt="Zdjęcie kota ' + esc(store.cat.name) + '">';
+      }
+      return icon(kind === 'camera' ? 'camera' : 'cat');
+    }
+
+    function topBar(opts){
+      const back = opts.back ? '<button class="mm-icon-btn" type="button" data-act="back" data-fk="back" aria-label="Wróć">' + icon('arrow-left') + '</button>' : '';
+      const eyebrow = opts.eyebrow ? '<span class="mm-eyebrow">' + esc(opts.eyebrow) + '</span>' : '';
+      return '<header class="mm-head">' + back
+        + '<div class="mm-head-text od-field" style="--od-gap:3px">' + eyebrow
+        + '<h1 class="mm-title ' + (opts.back ? 'mm-title-sm' : '') + '">' + esc(opts.title) + '</h1></div>'
+        + (opts.right ? '<div class="mm-head-act">' + opts.right + '</div>' : '')
+        + '</header>';
+    }
+
+    function tabsHTML(d){
+      const activeMap = { food:'catalog', dislikes:'favorites', settings:'profile' };
+      const active = activeMap[d.route] || d.route;
+      return '<nav class="mm-tabs" aria-label="Nawigacja główna">' + TABS.map(function(t){
+        const on = active === t.route;
+        return '<button class="mm-tab ' + (on ? 'is-on' : '') + '" type="button" data-act="nav" data-route="' + t.route + '" data-fk="tab-' + t.route + '"' + (on ? ' aria-current="page"' : '') + '>'
+          + icon(t.icon) + '<span>' + t.label + '</span></button>';
+      }).join('') + '</nav>';
+    }
+
+    function appHTML(d, opts){
+      const head = opts.head || '';
+      const body = opts.body || '';
+      const tabs = opts.tabs === false ? '' : tabsHTML(d);
+      return '<div class="mm-app">' + head
+        + '<div class="mm-scroll" data-scroll><div class="mm-body ' + (opts.bodyClass || '') + '">' + body + '</div></div>'
+        + tabs + '</div>';
+    }
+
+    function normalizeText(value){
+      return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function filteredFoods(d){
+      const q = normalizeText(d.query.trim());
+      return store.foods.filter(function(f){
+        const typeOk = d.filter === 'Wszystkie' || f.type === d.filter;
+        const qOk = !q || normalizeText(f.brand + ' ' + f.name).indexOf(q) !== -1;
+        return typeOk && qOk;
+      });
+    }
+
+    function countText(d){
+      if(d.stateOverride === 'loading') return 'Wczytujemy bazę…';
+      if(d.stateOverride === 'error') return 'Baza chwilowo niedostępna';
+      if(d.stateOverride === 'empty') return '0 wyników';
+      const n = filteredFoods(d).length;
+      const likes = store.foods.filter(function(f){ return f.verdict === 'like'; }).length;
+      return n + ' ' + plural(n, 'karma', 'karmy', 'karm') + ' · ' + likes + ' ulubionych';
+    }
+
+    function foodRow(f){
+      return '<button class="mm-food-row" type="button" data-act="open-food" data-id="' + f.id + '" data-fk="row-' + f.id + '">'
+        + '<span class="mm-thumb" aria-hidden="true">' + packSVG(f) + '</span>'
+        + '<span class="mm-food-body">'
+        + '<span class="mm-brand">' + esc(f.brand) + '</span>'
+        + '<span class="mm-food-name od-clamp-2">' + esc(f.name) + '</span>'
+        + '<span class="mm-row-meta">' + verdictBadge(f.verdict) + '<span class="mm-meta mm-nowrap">' + esc(f.type) + ' · ' + esc(f.weight) + '</span></span>'
+        + '</span>'
+        + '<span class="mm-row-end" aria-hidden="true">' + icon('chevron-right') + '</span>'
+        + '</button>';
+    }
+
+    function favRow(f){
+      const meta = f.lastTried ? 'Ostatnio: ' + fmtDate(f.lastTried) : 'Ostatnia ocena: brak daty';
+      return '<button class="mm-food-row" type="button" data-act="open-food" data-id="' + f.id + '" data-fk="row-' + f.id + '">'
+        + '<span class="mm-thumb" aria-hidden="true">' + packSVG(f) + '</span>'
+        + '<span class="mm-food-body">'
+        + '<span class="mm-brand">' + esc(f.brand) + '</span>'
+        + '<span class="mm-food-name od-clamp-2">' + esc(f.name) + '</span>'
+        + '<span class="mm-row-meta"><span class="mm-meta">' + esc(meta) + '</span></span>'
+        + '</span>'
+        + '<span class="mm-row-end" aria-hidden="true">' + icon('chevron-right') + '</span>'
+        + '</button>';
+    }
+
+    function emptyBlock(o){
+      return '<div class="mm-empty">'
+        + '<span class="mm-empty-icon"><span>' + icon(o.iconName) + '</span></span>'
+        + '<h3>' + esc(o.title) + '</h3>'
+        + '<p>' + esc(o.text) + '</p>'
+        + '<div class="mm-empty-actions">' + o.actions + '</div>'
+        + '</div>';
+    }
+
+    function emptySearchHTML(d, q){
+      const title = q ? 'Brak wyników dla „' + q + '”' : 'Brak wyników';
+      return '<div class="mm-empty">'
+        + '<span class="mm-empty-icon">' + icon('search') + '</span>'
+        + '<h3>' + esc(title) + '</h3>'
+        + '<p>Sprawdź pisownię albo zeskanuj kod karmy — dopiszemy ją do bazy.</p>'
+        + '<div class="mm-empty-actions">'
+        + '<button class="mm-btn mm-btn-primary" type="button" data-act="clear-search">Wyczyść wyszukiwanie</button>'
+        + '<button class="mm-btn mm-btn-ghost" type="button" data-act="nav" data-route="scanner">Zeskanuj kod</button>'
+        + '</div></div>';
+    }
+
+    function skeletonHTML(){
+      let rows = '';
+      for(let i = 0; i < 4; i++){
+        rows += '<div class="mm-skrow"><span class="mm-sk mm-sk-thumb"></span>'
+          + '<span class="mm-sk-lines"><span class="mm-sk mm-sk-l1"></span><span class="mm-sk mm-sk-l2"></span><span class="mm-sk mm-sk-l3"></span></span></div>';
+      }
+      return '<div class="mm-skel" aria-hidden="true">' + rows + '</div><p class="mm-meta" role="status">Wczytujemy Twoją bazę karm…</p>';
+    }
+
+    function resultsHTML(d){
+      if(d.stateOverride === 'loading') return skeletonHTML();
+      if(d.stateOverride === 'error'){
+        return '<div class="mm-empty">'
+          + '<span class="mm-empty-icon mm-icon-error">' + icon('alert-triangle') + '</span>'
+          + '<h3>Nie udało się odświeżyć bazy</h3>'
+          + '<p>Twoje oceny są zapisane lokalnie. Spróbuj ponownie za chwilę.</p>'
+          + '<div class="mm-empty-actions"><button class="mm-btn mm-btn-ghost" type="button" data-act="refresh" data-fk="retry-catalog">' + icon('rotate-ccw') + ' Spróbuj ponownie</button></div>'
+          + '</div>';
+      }
+      if(d.stateOverride === 'empty') return emptySearchHTML(d, 'jagnięcina');
+      const list = filteredFoods(d);
+      if(!list.length) return emptySearchHTML(d, d.query.trim());
+      return '<div class="mm-list">' + list.map(foodRow).join('') + '</div>';
+    }
+
+    function catalogHTML(d){
+      const chips = '<div class="mm-chips" role="group" aria-label="Filtr typu karmy">' + FILTERS.map(function(f){
+        return '<button class="mm-chip ' + (d.filter === f ? 'is-on' : '') + '" type="button" data-act="filter" data-filter="' + f + '" data-fk="chip-' + f + '" aria-pressed="' + (d.filter === f ? 'true' : 'false') + '">' + f + '</button>';
+      }).join('') + '</div>';
+
+      const body = '<div class="od-field" style="--od-gap:6px">'
+        + '<label class="mm-label" for="q-' + d.idx + '">Szukaj karmy</label>'
+        + '<div class="mm-search">' + icon('search')
+        + '<input id="q-' + d.idx + '" class="mm-input mm-search-input" type="search" placeholder="Nazwa lub marka…" value="' + esc(d.query) + '" data-search data-fk="search" autocomplete="off">'
+        + '</div></div>'
+        + chips
+        + '<button class="mm-btn mm-btn-ghost mm-btn-block mm-scan-cta" type="button" data-act="nav" data-route="scanner" data-fk="scan-cta">'
+        + icon('scan-line') + '<span>Zeskanuj kod</span><span class="mm-cta-end" aria-hidden="true">' + icon('chevron-right') + '</span></button>'
+        + '<p class="mm-count" id="catalog-count-' + d.idx + '">' + esc(countText(d)) + '</p>'
+        + '<div id="catalog-results-' + d.idx + '">' + resultsHTML(d) + '</div>';
+
+      const head = topBar({
+        eyebrow:'BAZA KARM',
+        title:'Baza karm',
+        right:'<button class="mm-icon-btn" type="button" data-act="refresh" data-fk="refresh" aria-label="Odśwież bazę karm">' + icon('refresh') + '</button>'
+      });
+      return appHTML(d, { head:head, body:body });
+    }
+
+    function onboardingHTML(d){
+      const p = 'd' + d.idx;
+      const head = '<div class="mm-head"><div class="mm-head-text"></div></div>';
+      const body = '<div class="mm-brandline"><span class="mm-logo">' + icon('cat') + '</span><span>MiauMenu</span></div>'
+        + '<div class="od-field" style="--od-gap:8px">'
+        + '<h1 class="mm-title mm-title-xl">Poznajmy Twojego kota</h1>'
+        + '<p class="mm-lead">Trzy pola i zaczynamy. Profil zostaje na Twoim telefonie — bez konta i bez chmury.</p>'
+        + '</div>'
+        + '<div class="mm-photo-row">'
+        + '<label class="mm-photo" for="' + p + '-photo">'
+        + '<span class="mm-photo-frame" data-avatar="camera">' + avatarInner('camera') + '</span>'
+        + '<span class="mm-photo-text" data-photo-text>' + (store.cat.photo ? 'Zmień zdjęcie' : 'Dodaj zdjęcie') + '</span>'
+        + '</label>'
+        + '<p class="mm-meta">Opcjonalnie. Najlepiej kadr pyszczka — będzie widoczny w profilu i przy ocenach.</p>'
+        + '<input class="mm-file" id="' + p + '-photo" type="file" accept="image/*" data-act="photo" aria-label="Dodaj zdjęcie kota">'
+        + '</div>'
+        + '<div class="mm-form">'
+        + '<div class="od-field"><label class="mm-label" for="' + p + '-name">Imię kota</label>'
+        + '<input class="mm-input" id="' + p + '-name" type="text" value="' + esc(store.cat.name) + '" data-validate="name" aria-describedby="' + p + '-name-err" autocomplete="off">'
+        + '<p class="mm-err" id="' + p + '-name-err" data-err="name" hidden></p></div>'
+        + '<div class="od-field"><label class="mm-label" for="' + p + '-age">Wiek (lata)</label>'
+        + '<div class="mm-unit"><input class="mm-input" id="' + p + '-age" type="number" inputmode="decimal" min="0" max="30" step="1" value="' + esc(store.cat.age) + '" data-validate="age" aria-describedby="' + p + '-age-err"><span>lat</span></div>'
+        + '<p class="mm-err" id="' + p + '-age-err" data-err="age" hidden></p></div>'
+        + '<div class="od-field"><label class="mm-label" for="' + p + '-weight">Waga (kg)</label>'
+        + '<div class="mm-unit"><input class="mm-input" id="' + p + '-weight" type="number" inputmode="decimal" min="0.5" max="12" step="0.1" value="' + esc(store.cat.weight) + '" data-validate="weight" aria-describedby="' + p + '-weight-err"><span>kg</span></div>'
+        + '<p class="mm-err" id="' + p + '-weight-err" data-err="weight" hidden></p></div>'
+        + '</div>';
+
+      return '<div class="mm-app">' + head
+        + '<div class="mm-scroll" data-scroll><div class="mm-body mm-onb" data-form>' + body + '</div></div>'
+        + '<div class="mm-foot">'
+        + '<button class="mm-btn mm-btn-primary mm-btn-block" type="button" data-act="onboard-submit" data-fk="onboard-submit">Zaczynamy</button>'
+        + '<p class="mm-foot-note">' + icon('shield') + 'Dane zostają na tym urządzeniu.</p>'
+        + '</div></div>';
+    }
+
+    function profileHTML(d){
+      const likes = store.foods.filter(function(f){ return f.verdict === 'like'; });
+      const dislikes = store.foods.filter(function(f){ return f.verdict === 'dislike'; });
+      const untried = store.foods.filter(function(f){ return f.verdict === 'untried'; });
+      const recent = store.foods.filter(function(f){ return f.verdict !== 'untried' && f.lastTried; })
+        .sort(function(a, b){ return b.lastTried.localeCompare(a.lastTried); }).slice(0, 2);
+
+      const recentHTML = recent.length
+        ? '<div class="mm-list">' + recent.map(function(f){
+            return '<button class="mm-food-row" type="button" data-act="open-food" data-id="' + f.id + '" data-fk="row-' + f.id + '">'
+              + '<span class="mm-thumb mm-thumb-sm" aria-hidden="true">' + packSVG(f) + '</span>'
+              + '<span class="mm-food-body"><span class="mm-brand">' + esc(f.brand) + '</span>'
+              + '<span class="mm-food-name od-clamp-2">' + esc(f.name) + '</span>'
+              + '<span class="mm-row-meta">' + verdictBadge(f.verdict) + '<span class="mm-meta">' + fmtDate(f.lastTried) + '</span></span></span>'
+              + '<span class="mm-row-end" aria-hidden="true">' + icon('chevron-right') + '</span></button>';
+          }).join('') + '</div>'
+        : '<p class="mm-meta">Brak ocen — zacznij od zeskanowania pierwszej karmy.</p>';
+
+      const head = topBar({
+        eyebrow:'TWÓJ KOT',
+        title:'Profil kota',
+        right:'<button class="mm-icon-btn" type="button" data-act="nav" data-route="settings" data-fk="to-settings" aria-label="Ustawienia">' + icon('settings') + '</button>'
+      });
+
+      const body = '<section class="mm-card mm-hero">'
+        + '<span class="mm-avatar" data-avatar="cat">' + avatarInner('cat') + '</span>'
+        + '<div class="mm-hero-body"><h2 class="mm-name">' + esc(store.cat.name) + '</h2>'
+        + '<span class="mm-meta">' + esc(ageLabel(store.cat.age) + ' · ' + store.cat.weight + ' kg') + '</span>'
+        + '<span class="mm-meta">' + esc(store.cat.breed) + '</span></div>'
+        + '<button class="mm-icon-btn" type="button" data-act="nav" data-route="onboarding" data-fk="edit-cat" aria-label="Edytuj profil kota">' + icon('pencil') + '</button>'
+        + '</section>'
+        + '<div class="mm-stats">'
+        + '<button class="mm-stat" type="button" data-act="nav" data-route="favorites" data-fk="stat-like" aria-label="Ulubione: ' + likes.length + '"><span class="mm-stat-num">' + likes.length + '</span><span class="mm-stat-label">Ulubione</span></button>'
+        + '<button class="mm-stat" type="button" data-act="nav" data-route="dislikes" data-fk="stat-dislike" aria-label="Nie lubi: ' + dislikes.length + '"><span class="mm-stat-num">' + dislikes.length + '</span><span class="mm-stat-label">Nie lubi</span></button>'
+        + '<button class="mm-stat" type="button" data-act="nav" data-route="catalog" data-fk="stat-untried" aria-label="Do przetestowania: ' + untried.length + '"><span class="mm-stat-num">' + untried.length + '</span><span class="mm-stat-label">Do przetestowania</span></button>'
+        + '</div>'
+        + '<section><div class="mm-sec-head"><h2 class="mm-h2">Ostatnio ocenione</h2>'
+        + '<button class="mm-link" type="button" data-act="nav" data-route="favorites" data-fk="all-rated">Wszystkie ' + icon('arrow-right') + '</button></div>'
+        + recentHTML + '</section>'
+        + '<section><div class="mm-sec-head"><h2 class="mm-h2">Skróty</h2></div><div class="mm-quick">'
+        + '<button class="mm-quick-card" type="button" data-act="nav" data-route="scanner" data-fk="quick-scan"><span class="mm-quick-icon">' + icon('scan-line') + '</span><span class="mm-quick-title">Zeskanuj kod</span><span class="mm-quick-meta">EAN z opakowania</span></button>'
+        + '<button class="mm-quick-card" type="button" data-act="nav" data-route="shopping" data-fk="quick-shop"><span class="mm-quick-icon">' + icon('shopping-basket') + '</span><span class="mm-quick-title">Lista zakupowa</span><span class="mm-quick-meta">' + store.shopping.length + ' ' + plural(store.shopping.length, 'pozycja', 'pozycje', 'pozycji') + '</span></button>'
+        + '</div></section>'
+        + '<div class="mm-card mm-local">' + icon('shield')
+        + '<div class="mm-local-body"><span class="mm-local-title">Lokalnie i prywatnie</span>'
+        + '<span class="mm-meta">Bez konta i bez chmury. Oceny zapisują się na tym telefonie — kopię zapasową zrobisz w Ustawieniach.</span>'
+        + '<button class="mm-link" type="button" data-act="nav" data-route="settings" data-fk="local-settings">Kopia zapasowa ' + icon('arrow-right') + '</button></div></div>';
+
+      return appHTML(d, { head:head, body:body });
+    }
+
+    function foodHTML(d){
+      const f = foodById(d.foodId) || store.foods[0];
+      const rated = f.verdict !== 'untried';
+      const noteHTML = rated && f.note ? '<p class="mm-quote">„' + esc(f.note) + '”</p>' : '';
+
+      const verdictPanel = '<div class="mm-verdict-panel">'
+        + '<div class="mm-verdict-top"><span class="mm-verdict-label">Werdykt</span>' + verdictBadge(f.verdict) + '</div>'
+        + (rated
+          ? '<div class="od-field"><span class="mm-meta">Ostatnia próba: ' + fmtDate(f.lastTried) + '</span></div>' + noteHTML
+          : '<p class="mm-meta">Mruczek jeszcze tego nie próbował. Oceń pierwszą reakcję, a karma trafi do Ulubionych lub Nie lubi.</p>')
+        + '</div>';
+
+      const chips = '<div class="mm-chips-static">'
+        + '<span class="mm-chip-static">' + esc(f.type) + '</span>'
+        + '<span class="mm-chip-static">Białko ' + esc(f.protein) + '</span>'
+        + '<span class="mm-chip-static">' + esc(f.texture) + '</span>'
+        + '<span class="mm-chip-static mm-nowrap">' + esc(f.weight) + '</span></div>';
+
+      const likeOn = f.verdict === 'like' ? ' is-like' : '';
+      const dislikeOn = f.verdict === 'dislike' ? ' is-dislike' : '';
+      const voteButtons = '<div class="mm-vote-btns">'
+        + '<button class="mm-btn mm-vote-btn' + likeOn + '" type="button" data-act="rate" data-id="' + f.id + '" data-verdict="like" data-fk="vote-' + f.id + '">' + icon('heart') + ' Lubi</button>'
+        + '<button class="mm-btn mm-vote-btn' + dislikeOn + '" type="button" data-act="rate" data-id="' + f.id + '" data-verdict="dislike" data-fk="vote-dislike-' + f.id + '">' + icon('x') + ' Nie lubi</button>'
+        + '</div>';
+
+      const added = inShopping(f.id);
+      const addButton = added
+        ? '<button class="mm-btn mm-btn-ghost mm-btn-block" type="button" data-act="nav" data-route="shopping" data-fk="add-' + f.id + '">' + icon('check') + ' Na liście zakupowej</button>'
+        : '<button class="mm-btn mm-btn-primary mm-btn-block" type="button" data-act="add-shop" data-id="' + f.id + '" data-fk="add-' + f.id + '">' + icon('plus') + ' Dodaj do zakupów</button>';
+
+      const nutri = f.nutrition.map(function(row){
+        return '<div class="mm-nutri-row"><span class="mm-meta">' + esc(row[0]) + '</span><span class="mm-nutri-val">' + esc(row[1]) + '</span></div>';
+      }).join('');
+
+      const head = topBar({
+        eyebrow:'KARTA KARMY',
+        title:'Karta karmy',
+        back:true,
+        right:'<button class="mm-icon-btn" type="button" data-act="nav" data-route="scanner" data-fk="detail-scan" aria-label="Zeskanuj inną karmę">' + icon('scan-line') + '</button>'
+      });
+
+      const body = '<div class="mm-art mm-card">' + packSVG(f, true) + '<span class="mm-art-cap">Ilustracja opakowania</span></div>'
+        + '<div class="mm-detail-head"><span class="mm-brand">' + esc(f.brand) + '</span>'
+        + '<h2 class="mm-detail-name">' + esc(f.name) + '</h2>'
+        + '<span class="mm-meta">' + esc(f.type) + ' · ' + esc(f.weight) + ' · ' + esc(f.texture) + '</span></div>'
+        + chips
+        + verdictPanel
+        + voteButtons
+        + addButton
+        + '<div class="mm-card mm-ean-card"><div class="od-field"><span class="mm-label" style="margin:0">Kod EAN</span><span class="mm-ean">' + esc(f.ean) + '</span></div>'
+        + '<button class="mm-icon-btn" type="button" data-act="copy-ean" data-ean="' + esc(f.ean) + '" data-fk="ean-copy" aria-label="Kopiuj kod EAN">' + icon('copy') + '</button></div>'
+        + '<div class="mm-card"><div class="mm-card-title"><h2 class="mm-h2">Skład</h2></div><p class="mm-copy">' + esc(f.ingredients) + '</p></div>'
+        + '<div class="mm-card"><div class="mm-card-title"><h2 class="mm-h2">Analiza</h2><span class="mm-meta">w 100 g</span></div><div class="mm-nutri">' + nutri + '</div></div>'
+        + '<p class="mm-footnote">Dane produktu są przykładowe (prototyp). Przed zakupem sprawdź etykietę i skład na opakowaniu.</p>';
+
+      return appHTML(d, { head:head, body:body });
+    }
+
+    function favoritesHTML(d){
+      const likes = store.foods.filter(function(f){ return f.verdict === 'like'; });
+      const isEmpty = d.stateOverride === 'empty' || likes.length === 0;
+      const head = topBar({ eyebrow:'WERDYKTY', title:'Ulubione' });
+
+      if(isEmpty){
+        return appHTML(d, { head:head, body: emptyBlock({
+          iconName:'heart',
+          title:'Jeszcze nic tu nie ma',
+          text:'Karmy, które Mruczek polubi, wylądują w tym miejscu — pogrupowane po typie.',
+          actions:'<button class="mm-btn mm-btn-primary" type="button" data-act="nav" data-route="catalog" data-fk="empty-catalog">Przejdź do bazy</button>'
+        })});
+      }
+
+      const groups = ['Mokra','Sucha','Przysmaki'].map(function(type){
+        const items = likes.filter(function(f){ return f.type === type; });
+        if(!items.length) return '';
+        return '<section class="mm-group"><div class="mm-group-head"><h2 class="mm-h2">' + type + '</h2><span class="mm-meta">' + items.length + ' ' + plural(items.length, 'karma', 'karmy', 'karm') + '</span></div>'
+          + '<div class="mm-list">' + items.map(favRow).join('') + '</div></section>';
+      }).join('');
+
+      return appHTML(d, {
+        head:head,
+        body: '<p class="mm-meta">Karmy, po które Mruczek sięga bez namysłu. Dotknij wiersza, aby zobaczyć kartę i zmianę werdyktu.</p>' + groups
+          + '<p class="mm-footnote">Oceny zmienisz w karcie karmy — lista i liczniki zaktualizują się od razu.</p>'
+      });
+    }
+
+    function dislikesHTML(d){
+      const disliked = store.foods.filter(function(f){ return f.verdict === 'dislike'; });
+      const isEmpty = d.stateOverride === 'empty' || disliked.length === 0;
+      const head = topBar({ eyebrow:'WERDYKTY', title:'Nie lubi' });
+
+      if(isEmpty){
+        return appHTML(d, { head:head, body: emptyBlock({
+          iconName:'x',
+          title:'Żadnych odrzuconych karm',
+          text:'Jeśli Mruczek czegoś nie polubi, wrócisz tu po datę ostatniej próby i szybki retest.',
+          actions:'<button class="mm-btn mm-btn-primary" type="button" data-act="nav" data-route="catalog" data-fk="empty-catalog">Wróć do bazy</button>'
+        })});
+      }
+
+      const cards = disliked.map(function(f){
+        return '<article class="mm-dislike">'
+          + '<button class="mm-dislike-main" type="button" data-act="open-food" data-id="' + f.id + '" data-fk="row-' + f.id + '">'
+          + '<span class="mm-thumb" aria-hidden="true">' + packSVG(f) + '</span>'
+          + '<span class="mm-food-body"><span class="mm-brand">' + esc(f.brand) + '</span>'
+          + '<span class="mm-food-name od-clamp-2">' + esc(f.name) + '</span>'
+          + '<span class="mm-row-meta">' + verdictBadge('dislike') + '<span class="mm-meta mm-nowrap">Ostatnia próba: ' + fmtDate(f.lastTried) + '</span></span></span>'
+          + '<span class="mm-row-end" aria-hidden="true">' + icon('chevron-right') + '</span></button>'
+          + '<div class="mm-dislike-foot"><span class="mm-meta">Warto spróbować ponownie — preferencje kotów potrafią się zmieniać.</span>'
+          + '<button class="mm-btn mm-btn-ghost mm-btn-sm" type="button" data-act="rate" data-id="' + f.id + '" data-verdict="like" data-fk="retry-' + f.id + '">' + icon('rotate-ccw') + ' Spróbuj ponownie</button></div>'
+          + '</article>';
+      }).join('');
+
+      return appHTML(d, {
+        head:head,
+        body: '<p class="mm-meta">Karmy, które Mruczek odrzucił. Każda z datą ostatniej próby i szybkim powrotem do oceny.</p>'
+          + '<div class="od-stack" style="--od-gap:8px">' + cards + '</div>'
+          + '<p class="mm-footnote">„Spróbuj ponownie” otwiera arkusz oceny z domyślnie zaznaczoną reakcją „Lubi”.</p>'
+      });
+    }
+
+    function shopItem(s, shop){
+      const f = foodById(s.foodId);
+      if(!f) return '';
+      return '<div class="mm-shop-item">'
+        + '<button class="mm-check ' + (s.checked ? 'is-on' : '') + '" type="button" role="checkbox" aria-checked="' + (s.checked ? 'true' : 'false') + '" data-act="toggle-shop" data-id="' + s.id + '" data-fk="shop-' + s.id + '" aria-label="Oznacz ' + esc(f.brand) + ' ' + esc(f.name) + ' jako kupione">'
+        + '<span class="mm-check-box">' + (s.checked ? icon('check') : '') + '</span></button>'
+        + '<span class="mm-thumb mm-thumb-sm" aria-hidden="true">' + packSVG(f) + '</span>'
+        + '<span class="mm-shop-body"><span class="mm-brand">' + esc(f.brand) + '</span>'
+        + '<span class="mm-food-name ' + (s.checked ? 'is-done' : '') + '">' + esc(f.name) + '</span>'
+        + '<span class="mm-meta mm-nowrap">' + s.qty + ' szt. · ' + esc(f.weight) + '</span></span>'
+        + '<span class="mm-buy-wrap"><a class="mm-buy" href="' + shop.url + '" target="_blank" rel="noopener noreferrer" data-fk="buy-' + s.id + '" aria-label="Kup ' + esc(f.brand) + ' ' + esc(f.name) + ' w sklepie ' + esc(s.shop) + ' — link afiliacyjny">Kup' + icon('external-link') + '</a>'
+        + '<span class="mm-aff">link afiliacyjny</span></span>'
+        + '</div>';
+    }
+
+    function shoppingHTML(d){
+      const head = topBar({ eyebrow:'ZAKUPY', title:'Lista zakupowa' });
+      const isEmpty = d.stateOverride === 'empty' || store.shopping.length === 0;
+
+      if(isEmpty){
+        return appHTML(d, { head:head, body: emptyBlock({
+          iconName:'shopping-basket',
+          title:'Lista jest pusta',
+          text:'Dodaj karmy z bazy, a pogrupujemy je według sklepów i podpowiemy, co już kupione.',
+          actions:'<button class="mm-btn mm-btn-primary" type="button" data-act="nav" data-route="catalog" data-fk="empty-catalog">Otwórz bazę karm</button>'
+        })});
+      }
+
+      const checked = store.shopping.filter(function(s){ return s.checked; }).length;
+      const total = store.shopping.length;
+      const percent = Math.round((checked / total) * 100);
+
+      const groups = SHOP_ORDER.map(function(name){
+        const items = store.shopping.filter(function(s){ return s.shop === name; });
+        if(!items.length) return '';
+        const shop = SHOPS[name];
+        return '<section class="mm-group"><div class="mm-shop-head"><span class="mm-shop-name">' + esc(name) + '</span>'
+          + '<span class="mm-aff">linki afiliacyjne</span>'
+          + '<span class="mm-meta">' + items.length + ' ' + plural(items.length, 'pozycja', 'pozycje', 'pozycji') + '</span></div>'
+          + '<div class="mm-list">' + items.map(function(s){ return shopItem(s, shop); }).join('') + '</div></section>';
+      }).join('');
+
+      const body = '<div class="mm-affbox">' + icon('info')
+        + '<p>Przyciski „Kup” to <strong>link afiliacyjny</strong>. Jeśli kupisz przez nie, sklep może wypłacić nam prowizję — cena dla Ciebie się nie zmienia. Nie widzimy Twoich danych ani historii zamówień.</p></div>'
+        + '<div class="mm-progress-row"><span class="mm-meta">' + checked + ' z ' + total + ' kupione</span>'
+        + (checked ? '<button class="mm-link" type="button" data-act="remove-checked" data-fk="remove-checked">Wyczyść kupione</button>' : '') + '</div>'
+        + '<div class="mm-progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + checked + '" aria-label="Postęp zakupów"><span style="width:' + percent + '%"></span></div>'
+        + groups
+        + '<p class="mm-footnote">Ceny i dostępność sprawdzasz w sklepie — lista ich nie zapisuje, bo zmieniają się codziennie.</p>';
+
+      return appHTML(d, { head:head, body:body });
+    }
+
+    function barcodeSVG(){
+      const widths = [3,1,2,1,4,1,2,3,1,2,1,1,4,2,1,3,1,1,2,4,1,2,2,1,3,1,4,1,2,3,1,2];
+      let x = 4;
+      let out = '';
+      widths.forEach(function(w, i){
+        const bw = w * 2;
+        out += '<rect x="' + x + '" y="4" width="' + bw + '" height="32" rx="0.6"/>';
+        x += bw + (i % 2 ? 3 : 2);
+      });
+      return '<svg class="mm-barcode" viewBox="0 0 ' + (x + 4) + ' 40" aria-hidden="true" focusable="false"><g fill="#F6EFE5">' + out + '</g></svg>';
+    }
+
+    function scannerHTML(d){
+      const mode = d.scanMode || 'scan';
+      const p = 'd' + d.idx;
+      const head = topBar({
+        eyebrow:'SKANER',
+        title:'Skaner EAN',
+        right:'<button class="mm-icon-btn" type="button" data-act="torch" data-fk="torch" aria-pressed="' + (d.torch ? 'true' : 'false') + '" aria-label="Latarka">' + icon('zap') + '</button>'
+      });
+
+      let view = '';
+      if(mode === 'error'){
+        view = '<div class="mm-empty"><span class="mm-empty-icon mm-icon-error">' + icon('camera') + '</span>'
+          + '<h3>Aparat niedostępny</h3>'
+          + '<p>Nie mamy dostępu do kamery w tym środowisku. Kod EAN możesz wpisać ręcznie — baza podpowie resztę.</p>'
+          + '<div class="mm-empty-actions"><button class="mm-btn mm-btn-primary" type="button" data-act="manual" data-fk="manual-from-error">Wpisz EAN ręcznie</button>'
+          + '<button class="mm-btn mm-btn-ghost" type="button" data-act="retry-scan">Spróbuj ponownie</button></div></div>';
+      } else {
+        view = '<div class="mm-view' + (d.torch ? ' is-lit' : '') + '">'
+          + '<span class="mm-corner tl" aria-hidden="true"></span><span class="mm-corner tr" aria-hidden="true"></span>'
+          + '<span class="mm-corner bl" aria-hidden="true"></span><span class="mm-corner br" aria-hidden="true"></span>'
+          + barcodeSVG()
+          + '<span class="mm-scanline" aria-hidden="true"></span>'
+          + '<span class="mm-view-foot">Ustaw kod kreskowy w ramce</span></div>'
+          + '<p class="mm-meta mm-center">Podgląd kamery jest symulowany w prototypie — w pełnej wersji kod czyta się automatycznie.</p>';
+      }
+
+      let manual = '';
+      if(mode === 'manual'){
+        manual = '<div class="mm-card"><label class="mm-label" for="' + p + '-ean">Kod EAN (8–13 cyfr)</label>'
+          + '<input class="mm-input" id="' + p + '-ean" type="text" inputmode="numeric" maxlength="13" value="' + esc(d.ean || '') + '" data-field="ean" data-fk="ean-input" placeholder="np. 4022252001427" aria-describedby="' + p + '-ean-err" autocomplete="off">'
+          + '<p class="mm-err" id="' + p + '-ean-err" data-err="ean" hidden></p>'
+          + '<div class="od-row" style="--od-gap:8px;margin-top:12px">'
+          + '<button class="mm-btn mm-btn-ghost" type="button" data-act="ean-cancel" data-fk="ean-cancel">Anuluj</button>'
+          + '<button class="mm-btn mm-btn-primary" type="button" data-act="ean-submit" data-fk="ean-submit" style="flex:1">Sprawdź kod</button></div></div>';
+      }
+
+      let notFound = '';
+      if(mode === 'notfound'){
+        notFound = '<div class="mm-empty"><span class="mm-empty-icon mm-icon-error">' + icon('alert-triangle') + '</span>'
+          + '<h3>Nie znamy tego kodu</h3>'
+          + '<p>EAN <span class="mm-nowrap">' + esc(d.ean || '') + '</span> nie jest jeszcze w Twojej bazie. Wpisz inny kod albo wróć do skanowania.</p>'
+          + '<div class="mm-empty-actions"><button class="mm-btn mm-btn-primary" type="button" data-act="manual" data-fk="manual-again">Wpisz inny kod</button>'
+          + '<button class="mm-btn mm-btn-ghost" type="button" data-act="reset-scan">Wróć do skanowania</button></div></div>';
+      }
+
+      const actions = mode === 'manual' ? '' : '<div class="od-stack" style="--od-gap:8px">'
+        + (mode !== 'error' && mode !== 'notfound' ? '<button class="mm-btn mm-btn-primary mm-btn-block" type="button" data-act="manual" data-fk="manual-open">' + icon('pencil') + ' Wpisz EAN ręcznie</button>' : '')
+        + '<button class="mm-btn mm-btn-ghost mm-btn-block" type="button" data-act="demo-scan" data-fk="demo-scan">' + icon('scan-line') + ' Zeskanuj przykładowy kod</button>'
+        + '</div>';
+
+      return appHTML(d, {
+        head:head,
+        body: view + manual + notFound + actions
+          + '<div class="mm-card mm-local">' + icon('info') + '<div class="mm-local-body"><span class="mm-local-title">Jak to działa?</span>'
+          + '<span class="mm-meta">Skaner szuka kodu w Twojej lokalnej bazie. Nie wysyła zdjęcia ani kodu do internetu.</span></div></div>'
+      });
+    }
+
+    function setRow(o){
+      const arrow = o.arrow === false ? '' : '<span class="mm-set-end" aria-hidden="true">' + icon(o.chevron || 'chevron-right') + '</span>';
+      const inner = (o.icon ? '<span class="mm-set-icon">' + icon(o.icon) + '</span>' : '')
+        + '<span class="mm-set-body"><span class="mm-set-title">' + esc(o.title) + '</span>'
+        + (o.meta ? '<span class="mm-set-meta">' + esc(o.meta) + '</span>' : '') + '</span>' + arrow;
+      if(o.static){
+        return '<div class="mm-set mm-set-static' + (o.danger ? ' mm-set-danger' : '') + '">' + inner + '</div>';
+      }
+      return '<button class="mm-set' + (o.danger ? ' mm-set-danger' : '') + '" type="button" data-act="' + o.act + '"' + (o.fk ? ' data-fk="' + o.fk + '"' : '') + (o.expanded != null ? ' aria-expanded="' + o.expanded + '"' : '') + '>' + inner + '</button>';
+    }
+
+    function settingsHTML(d){
+      const head = topBar({ eyebrow:'APLIKACJA', title:'Ustawienia', back:true });
+
+      const profile = '<div class="mm-card mm-card-flat">'
+        + '<div class="mm-set mm-set-static mm-set-profile"><span class="mm-avatar" data-avatar="cat">' + avatarInner('cat') + '</span>'
+        + '<span class="mm-set-body"><span class="mm-set-title">' + esc(store.cat.name) + '</span>'
+        + '<span class="mm-set-meta">' + esc(ageLabel(store.cat.age) + ' · ' + store.cat.weight + ' kg') + '</span></span></div>'
+        + setRow({ icon:'pencil', title:'Edytuj dane kota', meta:'Imię, wiek, waga, zdjęcie', act:'nav-route', fk:'settings-edit', arrow:true })
+        + '</div>';
+
+      const data = '<div class="mm-card mm-card-flat">'
+        + setRow({ icon:'download', title:'Eksportuj dane (JSON)', meta:'Oceny, notatki i lista zakupowa', act:'export', fk:'export' })
+        + setRow({ icon:'trash', title:'Wyczyść historię ocen', meta:'Usuwa werdykty i notatki, karmy zostają', act:'clear-history', fk:'clear-history', danger:true })
+        + '</div>';
+
+      const affil = '<div class="mm-card mm-card-flat">'
+        + setRow({ icon:'store', title:'Jak działają linki afiliacyjne?', meta:'Sklepy partnerskie i prowizja', act:'toggle-affil', fk:'toggle-affil', expanded: !!d.affilOpen, chevron: d.affilOpen ? 'chevron-down' : 'chevron-right' })
+        + (d.affilOpen ? '<div class="mm-acc"><p>Niektóre przyciski „Kup” to link afiliacyjny do sklepu partnerskiego (Zooplus, KrakVet, E-karma). Gdy kupisz przez taki link, sklep może wypłacić nam niewielką prowizję.</p>'
+          + '<p>Cena pozostaje taka sama, a my nie widzimy Twoich danych ani historii zamówień. Linki nie wpływają na oceny karm ani na kolejność listy.</p></div>' : '')
+        + '</div>';
+
+      const about = '<div class="mm-card mm-card-flat">'
+        + setRow({ icon:'info', title:'O MiauMenu', meta:'Lokalny pamiętnik karm dla kotów', act:'', static:true, arrow:false })
+        + setRow({ icon:'shield', title:'Prywatność', meta:'Dane nie opuszczają urządzenia', act:'', static:true, arrow:false })
+        + setRow({ icon:'cat', title:'Wersja aplikacji', meta:'2.4.0 (build 218) · 4 grudnia 2026', act:'', static:true, arrow:false })
+        + '</div>';
+
+      const body = profile
+        + '<section class="mm-group"><h2 class="mm-label">Dane</h2>' + data + '</section>'
+        + '<section class="mm-group"><h2 class="mm-label">Afiliacja</h2>' + affil + '</section>'
+        + '<section class="mm-group"><h2 class="mm-label">O aplikacji</h2>' + about + '</section>'
+        + '<p class="mm-footnote mm-center">MiauMenu · prototyp 2027 · bez kont, chmury i reklam.</p>';
+
+      return appHTML(d, { head:head, body:body });
+    }
+
+    function screenHTML(d){
+      switch(d.route){
+        case 'onboarding': return onboardingHTML(d);
+        case 'profile': return profileHTML(d);
+        case 'catalog': return catalogHTML(d);
+        case 'food': return foodHTML(d);
+        case 'favorites': return favoritesHTML(d);
+        case 'dislikes': return dislikesHTML(d);
+        case 'shopping': return shoppingHTML(d);
+        case 'scanner': return scannerHTML(d);
+        case 'settings': return settingsHTML(d);
+        default: return catalogHTML(d);
+      }
+    }
+
+    function sheetHTML(d){
+      const f = foodById(d.sheet.foodId) || store.foods[0];
+      const selected = d.sheet.verdict;
+      const opts = [
+        { value:'like', label:'Lubi', meta:'Zjada z apetytem', ic:'heart', tone:'like' },
+        { value:'dislike', label:'Nie lubi', meta:'Zostawia w misce', ic:'x', tone:'dislike' },
+        { value:'untried', label:'Nie próbował', meta:'Zapisz bez oceny', ic:'circle', tone:'neutral' }
+      ];
+      const radios = opts.map(function(o){
+        return '<label class="mm-vote-opt" data-tone="' + o.tone + '">'
+          + '<input class="mm-sr" type="radio" name="vote-' + d.idx + '" value="' + o.value + '"' + (selected === o.value ? ' checked' : '') + '>'
+          + '<span class="mm-vote-icon">' + icon(o.ic) + '</span>'
+          + '<span class="mm-vote-text"><span class="mm-vote-label">' + o.label + '</span><span class="mm-meta">' + o.meta + '</span></span>'
+          + '<span class="mm-vote-check" aria-hidden="true">' + icon('check') + '</span>'
+          + '</label>';
+      }).join('');
+
+      return '<div class="mm-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title-' + d.idx + '">'
+        + '<div class="mm-sheet-grab" aria-hidden="true"></div>'
+        + '<div class="mm-sheet-head"><div class="mm-head-text od-field" style="--od-gap:3px">'
+        + '<span class="mm-eyebrow">OCENA KARMY</span>'
+        + '<h2 class="mm-sheet-title" id="sheet-title-' + d.idx + '">Jak ' + esc(store.cat.name) + ' zareagował?</h2>'
+        + '<span class="mm-meta">' + esc(f.brand) + ' · ' + esc(f.name) + '</span></div>'
+        + '<button class="mm-icon-btn" type="button" data-act="sheet-close" data-fk="sheet-close" aria-label="Zamknij ocenę">' + icon('x') + '</button></div>'
+        + '<div class="mm-vote-group" role="radiogroup" aria-label="Reakcja kota">' + radios + '</div>'
+        + '<label class="mm-label" for="' + 'note-' + d.idx + '">Notatka (opcjonalnie)</label>'
+        + '<textarea class="mm-input mm-textarea" id="note-' + d.idx + '" data-field="sheet-note" rows="2" placeholder="np. zjadł całą porcję w pięć minut" aria-describedby="sheet-err-' + d.idx + '">' + esc(f.note || '') + '</textarea>'
+        + '<p class="mm-err mm-sheet-err" id="sheet-err-' + d.idx + '" hidden></p>'
+        + '<div class="mm-sheet-actions"><button class="mm-btn mm-btn-primary mm-btn-block" type="button" data-act="sheet-save" data-fk="sheet-save">Zapisz ocenę</button></div>'
+        + '</div>';
+    }
+
+    function confirmHTML(d){
+      return '<div class="mm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title-' + d.idx + '">'
+        + '<h2 class="mm-modal-title" id="confirm-title-' + d.idx + '">Wyczyścić historię ocen?</h2>'
+        + '<p>Usuniemy werdykty, notatki i daty prób. Karmy zostaną w bazie jako „Nie próbował”. Tej operacji nie da się cofnąć.</p>'
+        + '<div class="mm-modal-actions"><button class="mm-btn mm-btn-ghost" type="button" data-act="confirm-cancel" data-fk="confirm-cancel">Anuluj</button>'
+        + '<button class="mm-btn mm-btn-danger" type="button" data-act="confirm-clear" data-fk="confirm-clear">Wyczyść</button></div>'
+        + '</div>';
+    }
+
+    const devices = [];
+    const board = document.getElementById('board');
+    const template = document.getElementById('phone-template');
+
+    function cssEsc(value){
+      return (window.CSS && CSS.escape) ? CSS.escape(value) : value;
+    }
+
+    function renderOverlay(d, focusFirst){
+      d.overlay.classList.toggle('is-modal', !!d.confirm);
+      if(d.confirm){
+        d.overlay.hidden = false;
+        d.host.innerHTML = confirmHTML(d);
+      } else if(d.sheet){
+        d.overlay.hidden = false;
+        d.host.innerHTML = sheetHTML(d);
+      } else {
+        d.overlay.hidden = true;
+        d.overlay.classList.remove('is-open');
+        d.host.innerHTML = '';
+        return;
+      }
+      requestAnimationFrame(function(){ d.overlay.classList.add('is-open'); });
+      if(focusFirst){
+        window.setTimeout(function(){
+          const target = d.confirm
+            ? d.overlay.querySelector('[data-act="confirm-cancel"]')
+            : d.overlay.querySelector('input[name="vote-' + d.idx + '"]');
+          if(target) target.focus();
+        }, 70);
+      }
+    }
+
+    function updateCaption(d){
+      const nameEl = d.el.querySelector('.device-name');
+      const hintEl = d.el.querySelector('.device-hint');
+      const meta = ROUTE_META[d.route] || { name:d.spec.name, hint:d.spec.hint };
+      let name = meta.name;
+      if(d.spec.id === 'rate' && d.sheet) name = 'Ocena';
+      if(nameEl) nameEl.textContent = name;
+      if(hintEl) hintEl.textContent = d.navigated ? meta.hint : d.spec.hint;
+      d.el.querySelectorAll('.st-btn').forEach(function(b){
+        const active = d.spec.id === 'scanner'
+          ? (d.scanMode || 'scan') === b.dataset.state
+          : (d.stateOverride || 'data') === b.dataset.state;
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      d.el.classList.toggle('is-current', !!d.current);
+    }
+
+    function renderDevice(d, opts){
+      const options = opts || {};
+      const oldScroll = d.el.querySelector('.mm-scroll');
+      const prev = options.resetScroll ? 0 : (oldScroll ? oldScroll.scrollTop : 0);
+      const active = document.activeElement;
+      const fk = active && d.el.contains(active) ? active.getAttribute('data-fk') : null;
+
+      d.content.innerHTML = screenHTML(d);
+
+      const nextScroll = d.el.querySelector('.mm-scroll');
+      if(nextScroll) nextScroll.scrollTop = prev;
+
+      if(fk){
+        const target = d.el.querySelector('[data-fk="' + cssEsc(fk) + '"]');
+        if(target) target.focus({ preventScroll:true });
+      }
+      updateCaption(d);
+    }
+
+    function renderAll(){
+      devices.forEach(function(d){ renderDevice(d); });
+    }
+
+    function updateCaptionNumbers(d){
+      const liked = store.foods.filter(function(f){ return f.verdict === 'like'; }).length;
+      const stat = d.el.querySelector('#stat-like-count');
+      if(stat) stat.textContent = liked;
+    }
+
+    function toast(d, message){
+      if(!d.toast) return;
+      d.toast.textContent = message;
+      d.toast.hidden = false;
+      requestAnimationFrame(function(){ d.toast.classList.add('is-on'); });
+      window.clearTimeout(d.toastTimer);
+      d.toastTimer = window.setTimeout(function(){
+        d.toast.classList.remove('is-on');
+        window.setTimeout(function(){ d.toast.hidden = true; }, 220);
+      }, 2400);
+    }
+
+    function navigate(d, route, foodId){
+      d.route = route;
+      if(foodId) d.foodId = foodId;
+      d.stateOverride = null;
+      d.scanMode = 'scan';
+      d.eanError = '';
+      d.torch = false;
+      d.sheet = null;
+      d.confirm = null;
+      d.navigated = true;
+      renderOverlay(d, false);
+      renderDevice(d, { resetScroll:true });
+      updateCaption(d);
+    }
+
+    function openSheet(d, foodId, verdict){
+      if(!foodId) return;
+      d.sheet = { foodId:foodId, verdict:verdict || null };
+      d.confirm = null;
+      d.sheetError = '';
+      d.overlayTrigger = 'vote-' + foodId;
+      renderOverlay(d, true);
+    }
+
+    function closeOverlay(d){
+      const trigger = d.overlayTrigger;
+      d.sheet = null;
+      d.confirm = null;
+      renderOverlay(d, false);
+      if(trigger){
+        const el = d.el.querySelector('[data-fk="' + cssEsc(trigger) + '"]');
+        if(el) el.focus({ preventScroll:true });
+      }
+    }
+
+    function saveSheet(d){
+      if(!d.sheet) return;
+      const selected = d.overlay.querySelector('input[name="vote-' + d.idx + '"]:checked');
+      const err = d.overlay.querySelector('.mm-sheet-err');
+      if(!selected){
+        if(err){ err.textContent = 'Wybierz reakcję kota, aby zapisać ocenę.'; err.hidden = false; }
+        const first = d.overlay.querySelector('input[name="vote-' + d.idx + '"]');
+        if(first) first.focus();
+        return;
+      }
+      const f = foodById(d.sheet.foodId);
+      if(!f) return;
+      const noteEl = d.overlay.querySelector('[data-field="sheet-note"]');
+      const verdict = selected.value;
+      f.verdict = verdict;
+      f.note = noteEl ? noteEl.value.trim() : '';
+      f.lastTried = verdict === 'untried' ? null : todayISO();
+
+      const trigger = d.overlayTrigger;
+      d.sheet = null;
+      renderOverlay(d, false);
+      renderAll();
+      if(trigger){
+        const el = d.el.querySelector('[data-fk="' + cssEsc(trigger) + '"]');
+        if(el) el.focus({ preventScroll:true });
+      }
+
+      let msg = 'Zapisano: ' + store.cat.name + ' lubi tę karmę.';
+      if(verdict === 'dislike') msg = 'Zapisano: ' + store.cat.name + ' nie lubi tej karmy.';
+      if(verdict === 'untried') msg = 'Zapisano: karma czeka na pierwszą próbę.';
+      toast(d, msg);
+    }
+
+    function submitOnboarding(d){
+      const p = 'd' + d.idx;
+      const nameEl = d.el.querySelector('#' + p + '-name');
+      const ageEl = d.el.querySelector('#' + p + '-age');
+      const weightEl = d.el.querySelector('#' + p + '-weight');
+      if(!nameEl || !ageEl || !weightEl) return;
+
+      const name = nameEl.value.trim();
+      const age = parseFloat(ageEl.value.replace(',', '.'));
+      const weight = parseFloat(weightEl.value.replace(',', '.'));
+      const errors = {};
+
+      if(!name) errors.name = 'Podaj imię kota — będzie widoczne na profilu.';
+      else if(name.length > 24) errors.name = 'Imię może mieć maksymalnie 24 znaki.';
+      if(!Number.isFinite(age) || age < 0 || age > 30) errors.age = 'Podaj wiek w pełnych latach (0–30).';
+      if(!Number.isFinite(weight) || weight < 0.5 || weight > 12) errors.weight = 'Podaj wagę między 0,5 a 12 kg.';
+
+      ['name','age','weight'].forEach(function(key){
+        const input = d.el.querySelector('#' + p + '-' + key);
+        const msg = errors[key] || '';
+        const holder = d.el.querySelector('#[data-err]');
+        const errEl = d.el.querySelector('[data-err="' + key + '"]');
+        if(input) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+        if(errEl){ errEl.textContent = msg; errEl.hidden = !msg; }
+      });
+
+      if(!name || !Number.isFinite(age) || age < 0 || age > 30 || !Number.isFinite(weight) || weight < 0.5 || weight > 12){
+        const firstKey = errors.name ? 'name' : (errors.age ? 'age' : 'weight');
+        const firstEl = d.el.querySelector('#' + p + '-' + firstKey);
+        if(firstEl) firstEl.focus();
+        return;
+      }
+
+      store.cat.name = name;
+      store.cat.age = String(age).replace('.', ',');
+      store.cat.weight = String(weight).replace('.', ',');
+      navigate(d, 'profile');
+      toast(d, 'Profil zapisany. Miło Cię poznać, ' + name + '!');
+    }
+
+    function validateField(d, input){
+      const key = input.getAttribute('data-validate');
+      if(!key) return;
+      const p = 'd' + d.idx;
+      const value = input.value.trim();
+      let msg = '';
+      if(key === 'name'){
+        if(!value) msg = 'Podaj imię kota — będzie widoczne na profilu.';
+        else if(value.length > 24) msg = 'Imię może mieć maksymalnie 24 znaki.';
+      }
+      if(key === 'age'){
+        const n = parseFloat(value.replace(',', '.'));
+        if(!Number.isFinite(n) || n < 0 || n > 30) msg = 'Podaj wiek w pełnych latach (0–30).';
+      }
+      if(key === 'weight'){
+        const n = parseFloat(value.replace(',', '.'));
+        if(!Number.isFinite(n) || n < 0.5 || n > 12) msg = 'Podaj wagę między 0,5 a 12 kg.';
+      }
+      const errEl = d.el.querySelector('[data-err="' + key + '"]');
+      if(errEl){ errEl.textContent = msg; errEl.hidden = !msg; }
+      input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    }
+
+    function refreshCatalog(d){
+      d.stateOverride = 'loading';
+      renderDevice(d);
+      window.clearTimeout(d.refreshTimer);
+      d.refreshTimer = window.setTimeout(function(){
+        d.stateOverride = null;
+        renderDevice(d);
+        toast(d, 'Baza odświeżona.');
+      }, 1000);
+    }
+
+    function setStateOverride(d, state){
+      d.stateOverride = state === 'data' ? null : state;
+      if(d.spec.id === 'scanner'){
+        d.scanMode = state;
+        d.torch = false;
+      }
+      renderDevice(d, { resetScroll:true });
+      updateCaption(d);
+    }
+
+    function addShopping(d, foodId){
+      const f = foodById(foodId);
+      if(!f) return;
+      if(inShopping(foodId)){
+        toast(d, 'Ta karma jest już na liście zakupowej.');
+        return;
+      }
+      const shop = SHOP_FOR[f.id] || 'Zooplus';
+      store.shopping.push({ id:'s' + Date.now(), foodId:foodId, qty:1, shop:shop, checked:false });
+      renderAll();
+      updateCaption(d);
+      toast(d, 'Dodano do zakupów · ' + shop);
+    }
+
+    function toggleShopping(d, id){
+      const item = store.shopping.find(function(s){ return s.id === id; });
+      if(!item) return;
+      item.checked = !item.checked;
+      renderAll();
+    }
+
+    function removeChecked(d){
+      store.shopping = store.shopping.filter(function(s){ return !s.checked; });
+      renderAll();
+      toast(d, 'Usunięto kupione pozycje.');
+    }
+
+    function clearHistory(d){
+      store.foods.forEach(function(f){ f.verdict = 'untried'; f.lastTried = null; f.note = ''; });
+      d.confirm = null;
+      renderOverlay(d, false);
+      renderAll();
+      toast(d, 'Historia ocen wyczyszczona.');
+    }
+
+    function exportData(d){
+      try{
+        const payload = {
+          app:'MiauMenu',
+          version:'2.4.0',
+          exportedAt:new Date().toISOString(),
+          cat:store.cat,
+          foods:store.foods,
+          shopping:store.shopping
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'miaumenu-eksport-' + todayISO() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+        toast(d, 'Przygotowano plik JSON z danymi.');
+      } catch (error) {
+        toast(d, 'Eksport niedostępny w tym środowisku.');
+      }
+    }
+
+    function copyEan(d, ean){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(ean).then(function(){
+          toast(d, 'EAN skopiowany do schowka.');
+        }).catch(function(){
+          toast(d, 'EAN: ' + ean);
+        });
+      } else {
+        toast(d, 'EAN: ' + ean);
+      }
+    }
+
+    function updateEanError(d, message){
+      const err = d.el.querySelector('[data-err="ean"]');
+      const input = d.el.querySelector('[data-field="ean"]');
+      if(err){ err.textContent = message; err.hidden = !message; }
+      if(input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+
+    function submitEan(d){
+      const input = d.el.querySelector('[data-field="ean"]');
+      const raw = (input ? input.value : d.ean || '').replace(/\D/g, '');
+      d.ean = raw;
+      if(raw.length < 8){
+        updateEanError(d, 'Wpisz co najmniej 8 cyfr kodu EAN.');
+        if(input) input.focus();
+        return;
+      }
+      updateEanError(d, '');
+      const food = store.foods.find(function(f){ return f.ean === raw; });
+      if(food){
+        d.scanMode = 'scan';
+        navigate(d, 'food', food.id);
+        toast(d, 'Rozpoznano: ' + food.brand + ' ' + food.name);
+      } else {
+        d.scanMode = 'notfound';
+        renderDevice(d, { resetScroll:true });
+        updateCaption(d);
+      }
+    }
+
+    function scanDemo(d){
+      const food = store.foods[0];
+      navigate(d, 'food', food.id);
+      toast(d, 'Rozpoznano: ' + food.brand + ' ' + food.name);
+    }
+
+    function toggleTorch(d){
+      d.torch = !d.torch;
+      renderDevice(d);
+      toast(d, d.torch ? 'Latarka włączona (symulacja).' : 'Latarka wyłączona.');
+    }
+
+    function handlePhoto(d, input){
+      const file = input.files && input.files[0];
+      if(!file) return;
+      if(file.size > 5 * 1024 * 1024){
+        toast(d, 'Zdjęcie jest za duże — maksimum 5 MB.');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(){
+        store.cat.photo = String(reader.result);
+        document.querySelectorAll('[data-avatar]').forEach(function(el){
+          el.innerHTML = avatarInner(el.getAttribute('data-avatar'));
+        });
+        document.querySelectorAll('[data-photo-text]').forEach(function(el){
+          el.textContent = 'Zmień zdjęcie';
+        });
+        toast(d, 'Zdjęcie dodane.');
+      };
+      reader.onerror = function(){
+        toast(d, 'Nie udało się wczytać zdjęcia.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleAction(d, el){
+      const act = el.getAttribute('data-act');
+      switch(act){
+        case 'nav':
+          navigate(d, el.getAttribute('data-route'));
+          break;
+        case 'nav-route':
+          navigate(d, 'onboarding');
+          break;
+        case 'back':
+          navigate(d, BACK[d.route] || 'catalog');
+          break;
+        case 'open-food':
+          navigate(d, 'food', el.getAttribute('data-id'));
+          break;
+        case 'filter':
+          d.filter = el.getAttribute('data-filter');
+          d.stateOverride = null;
+          renderDevice(d);
+          break;
+        case 'refresh':
+          refreshCatalog(d);
+          break;
+        case 'clear-search':
+          d.query = '';
+          d.stateOverride = null;
+          renderDevice(d);
+          {
+            const search = d.el.querySelector('[data-search]');
+            if(search) search.focus();
+          }
+          break;
+        case 'rate':
+          openSheet(d, el.getAttribute('data-id'), el.getAttribute('data-verdict'));
+          break;
+        case 'add-shop':
+          addShopping(d, el.getAttribute('data-id'));
+          break;
+        case 'toggle-shop':
+          toggleShopping(d, el.getAttribute('data-id'));
+          break;
+        case 'remove-checked':
+          removeChecked(d);
+          break;
+        case 'onboard-submit':
+          submitOnboarding(d);
+          break;
+        case 'export':
+          exportData(d);
+          break;
+        case 'toggle-affil':
+          d.affilOpen = !d.affilOpen;
+          renderDevice(d);
+          break;
+        case 'clear-history':
+          d.confirm = 'clear';
+          d.overlayTrigger = 'clear-history';
+          renderOverlay(d, true);
+          break;
+        case 'copy-ean':
+          copyEan(d, el.getAttribute('data-ean'));
+          break;
+        case 'manual':
+          d.scanMode = 'manual';
+          d.eanError = '';
+          renderDevice(d);
+          {
+            const ean = d.el.querySelector('[data-field="ean"]');
+            if(ean) ean.focus();
+          }
+          break;
+        case 'ean-cancel':
+          d.scanMode = 'scan';
+          d.eanError = '';
+          renderDevice(d);
+          break;
+        case 'ean-submit':
+          submitEan(d);
+          break;
+        case 'reset-scan':
+          d.scanMode = 'scan';
+          d.ean = '';
+          renderDevice(d);
+          break;
+        case 'demo-scan':
+          scanDemo(d);
+          break;
+        case 'torch':
+          toggleTorch(d);
+          break;
+        case 'retry-scan':
+          toast(d, 'Aparat nadal niedostępny w tym środowisku.');
+          break;
+        case 'overlay-dismiss':
+          closeOverlay(d);
+          break;
+        default:
+          break;
+      }
+    }
+
+    function handleOverlayAction(d, el){
+      const act = el.getAttribute('data-act');
+      if(act === 'sheet-close' || act === 'overlay-dismiss'){
+        closeOverlay(d);
+      } else if(act === 'sheet-save'){
+        saveSheet(d);
+      } else if(act === 'confirm-cancel'){
+        d.confirm = null;
+        renderOverlay(d, false);
+        const trigger = d.el.querySelector('[data-fk="clear-history"]');
+        if(trigger) trigger.focus({ preventScroll:true });
+      } else if(act === 'confirm-clear'){
+        clearHistory(d);
+      }
+    }
+
+    function bindDevice(d){
+      d.content.addEventListener('click', function(e){
+        const el = e.target.closest('[data-act]');
+        if(!el || !d.content.contains(el)) return;
+        if(el.getAttribute('data-act') === 'photo') return;
+        handleAction(d, el);
+      });
+
+      d.content.addEventListener('input', function(e){
+        const target = e.target;
+        if(target.matches('[data-search]')){
+          d.query = target.value;
+          const holder = d.el.querySelector('#catalog-results-' + d.idx);
+          const count = d.el.querySelector('#catalog-count-' + d.idx);
+          if(holder) holder.innerHTML = resultsHTML(d);
+          if(count) count.textContent = countText(d);
+        }
+        if(target.matches('[data-field="ean"]')){
+          d.ean = target.value.replace(/\D/g, '');
+          updateEanError(d, '');
+        }
+      });
+
+      d.content.addEventListener('change', function(e){
+        if(e.target.matches('[data-act="photo"]')){
+          handlePhoto(d, e.target);
+        }
+      });
+
+      d.content.addEventListener('blur', function(e){
+        const target = e.target;
+        if(target && target.matches('[data-validate]')) validateField(d, target);
+      }, true);
+
+      d.content.addEventListener('keydown', function(e){
+        if(e.key !== 'Enter') return;
+        if(e.target.matches('[data-validate]') && e.target.closest('[data-form]')){
+          e.preventDefault();
+          submitOnboarding(d);
+        }
+      });
+
+      d.overlay.addEventListener('click', function(e){
+        const el = e.target.closest('[data-act]');
+        if(!el || !d.overlay.contains(el)) return;
+        if(el.getAttribute('data-act') === 'sheet-vote') return;
+        handleOverlayAction(d, el);
+      });
+
+      d.overlay.addEventListener('change', function(e){
+        if(e.target.matches('input[type="radio"]')){
+          const err = d.overlay.querySelector('.mm-sheet-err');
+          if(err){ err.hidden = true; err.textContent = ''; }
+        }
+      });
+
+      d.overlay.addEventListener('keydown', function(e){
+        if(e.key === 'Escape'){
+          e.preventDefault();
+          closeOverlay(d);
+          return;
+        }
+        if(e.key === 'Tab'){
+          const focusables = Array.prototype.slice.call(d.overlay.querySelectorAll('button, input, textarea, [href]')).filter(function(node){
+            return !node.disabled && node.getAttribute('tabindex') !== '-1';
+          });
+          if(!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if(e.shiftKey && document.activeElement === first){
+            e.preventDefault();
+            last.focus();
+          } else if(!e.shiftKey && document.activeElement === last){
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
+    }
+
+    function resetToSpec(d){
+      d.route = d.spec.route;
+      d.foodId = d.spec.foodId || null;
+      d.stateOverride = null;
+      d.scanMode = 'scan';
+      d.query = '';
+      d.filter = 'Wszystkie';
+      d.sheet = null;
+      d.confirm = null;
+      d.ean = '';
+      d.eanError = '';
+      d.torch = false;
+      d.affilOpen = false;
+      d.navigated = false;
+      d.overlayTrigger = null;
+      renderOverlay(d, false);
+      renderDevice(d, { resetScroll:true });
+      updateCaption(d);
+      if(d.spec.sheet){
+        d.sheet = { foodId:d.spec.foodId, verdict:null };
+        d.overlayTrigger = 'vote-' + d.spec.foodId;
+        renderOverlay(d, true);
+      }
+    }
+
+    function markCurrent(id){
+      devices.forEach(function(d){ d.current = d.spec.id === id; d.el.classList.toggle('is-current', d.current); });
+      document.querySelectorAll('.sw').forEach(function(btn){
+        btn.setAttribute('aria-current', btn.dataset.screen === id ? 'true' : 'false');
+      });
+    }
+
+    function focusScreen(id){
+      const d = devices.find(function(dev){ return dev.spec.id === id; });
+      if(!d) return;
+      resetToSpec(d);
+      markCurrent(id);
+      d.el.scrollIntoView({ behavior:'smooth', block:'center' });
+      d.el.querySelector('.phone-frame').focus({ preventScroll:true });
+    }
+
+    function mount(){
+      const switcher = document.getElementById('screen-switch');
+
+      SCREENS.forEach(function(spec, index){
+        const figure = document.createElement('figure');
+        figure.className = 'device';
+        figure.dataset.screen = spec.id;
+
+        const stateButtons = spec.states ? '<div class="device-states" role="group" aria-label="Stan ekranu ' + esc(spec.name) + '">'
+          + spec.states.map(function(pair){
+              return '<button class="st-btn" type="button" data-state="' + pair[0] + '" aria-pressed="false">' + pair[1] + '</button>';
+            }).join('') + '</div>' : '';
+
+        figure.innerHTML = '<figcaption class="device-meta">'
+          + '<span class="device-num">' + spec.n + '</span>'
+          + '<div class="device-text od-field" style="--od-gap:2px">'
+          + '<span class="device-name">' + esc(spec.name) + '</span>'
+          + '<span class="device-hint">' + esc(spec.hint) + '</span></div>'
+          + stateButtons + '</figcaption>'
+          + '<div class="frame-slot"></div>';
+
+        const slot = figure.querySelector('.frame-slot');
+        slot.appendChild(template.content.cloneNode(true));
+        board.appendChild(figure);
+
+        const d = {
+          idx:index + 1,
+          spec:spec,
+          route:spec.route,
+          foodId:spec.foodId || null,
+          sheet:spec.sheet ? { foodId:spec.foodId, verdict:null } : null,
+          confirm:null,
+          stateOverride:null,
+          scanMode:'scan',
+          filter:'Wszystkie',
+          query:'',
+          ean:'',
+          eanError:'',
+          torch:false,
+          affilOpen:false,
+          navigated:false,
+          current:false,
+          overlayTrigger:spec.sheet ? 'vote-' + spec.foodId : null,
+          el:figure,
+          frame:figure.querySelector('.phone-frame'),
+          content:figure.querySelector('.phone-content'),
+          overlay:figure.querySelector('[data-overlay]'),
+          host:figure.querySelector('[data-sheet-host]'),
+          toast:figure.querySelector('[data-toast]')
+        };
+
+        devices.push(d);
+        bindDevice(d);
+        renderDevice(d);
+        updateCaption(d);
+        if(d.sheet) renderOverlay(d, false);
+
+        figure.addEventListener('click', function(e){
+          const btn = e.target.closest('.st-btn');
+          if(!btn) return;
+          setStateOverride(d, btn.dataset.state);
+        });
+
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'sw';
+        sw.dataset.screen = spec.id;
+        sw.setAttribute('aria-current', 'false');
+        sw.innerHTML = '<b>' + spec.n + '</b> ' + spec.name;
+        sw.addEventListener('click', function(){ focusScreen(spec.id); });
+        switcher.appendChild(sw);
+      });
+
+      if(devices[0]) markCurrent(devices[0].spec.id);
+    }
+
+    mount();
+  </script>
+</body>
+</html>

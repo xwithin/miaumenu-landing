@@ -1,10 +1,11 @@
 # MiauMenu — strona informacyjna
 
-Strona informacyjna aplikacji MiauMenu dla właścicieli kotów (wersja przedpremierowa)
-oraz polityka prywatności. Publikowana przez GitHub Pages.
+Strona informacyjna aplikacji MiauMenu dla właścicieli kotów (wersja przedpremierowa),
+polityka prywatności oraz prototyp interfejsu. Publikowane przez GitHub Pages.
 
 - Strona: https://xwithin.github.io/miaumenu-landing/
 - Polityka prywatności: https://xwithin.github.io/miaumenu-landing/polityka-prywatnosci.html
+- Prototyp (10 ekranów, 390 × 844): https://xwithin.github.io/miaumenu-landing/prototype.html
 
 ## Pliki
 
@@ -12,10 +13,15 @@ oraz polityka prywatności. Publikowana przez GitHub Pages.
 | --- | --- |
 | `index.html` | strona główna: hero, jak działa, ekrany, linki afiliacyjne, prywatność, FAQ |
 | `polityka-prywatnosci.html` | polityka prywatności (wymagana przez Awin i sklepy partnerskie) |
+| `prototype.html` | prototyp interfejsu — 10 ekranów w ramkach iPhone'a, przełącznik stanów i ekranów |
 | `favicon.svg` | ikona karty przeglądarki |
 
 Strona jest w pełni statyczna: bez builda, bez zależności JS, bez plików cookie i analityki.
 Jedyne zewnętrzne zasoby to fonty Google (Fraunces + Inter).
+
+`prototype.html` to artefakt projektowy, nie działająca aplikacja: dane są wpisane na sztywno,
+a przełączniki pokazują stany ekranów (ładowanie, pusty, błąd, brak kodu EAN). Służy do pokazania
+kierunku wizualnego i przepływów — nie do testów funkcjonalnych.
 
 ## Przed użyciem w zgłoszeniu do Awin
 
