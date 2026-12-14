@@ -277,6 +277,28 @@
       background-size:180px 180px;
     }
 
+    .proto-note{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      width:100%;
+      padding:7px 20px;
+      background:#0C0A08;
+      border-bottom:1px solid #1D1813;
+      font:500 11px/1.45 var(--mm-font-ui);
+      letter-spacing:.015em;
+      color:#8C7B68;
+      text-align:center;
+    }
+    .proto-note::before{
+      content:"";
+      width:5px;height:5px;border-radius:50%;
+      background:var(--mm-accent);
+      opacity:.65;
+      flex:none;
+    }
+    .proto-note b{color:#C0AE9B;font-weight:600}
     .board-bar{
       position:sticky;
       top:0;
@@ -873,6 +895,9 @@
   </style>
 </head>
 <body>
+  <p class="proto-note">
+    <b>Prototyp koncepcyjny</b> · dane przykładowe · to nie jest działająca aplikacja
+  </p>
   <header class="board-bar">
     <div class="board-brand">
       <span class="board-word"><span class="board-dot" aria-hidden="true"></span><b>MiauMenu</b></span>
