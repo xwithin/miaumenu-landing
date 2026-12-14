@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MiauMenu — pamiętnik karm Twojego kota</title>
+<meta name="description" content="MiauMenu to aplikacja dla właścicieli kotów: oceny karm (lubi / nie lubi / nie próbował), skanowanie kodu EAN w sklepie, lista zakupowa i linki do sklepów. Bez konta, bez chmury — dane zostają na telefonie." />
+<meta name="theme-color" content="#14110F" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<meta property="og:title" content="MiauMenu — pamiętnik karm Twojego kota" />
+<meta property="og:description" content="Wiesz, co Twój kot je. I czego nie tknie. Oceny karm, skaner EAN, lista zakupowa. Dane zostają na telefonie." />
+<meta property="og:type" content="website" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ─── Tokeny ─────────────────────────────────────────────────────────── */
+  :root{
+    --bg:#14110F;
+    --surface:#1E1A16;
+    --raised:#2A241E;
+    --line:#3A3128;
+    --line-soft:#2C251E;
+    --text:#F6EFE5;
+    --muted:#B8A897;
+    --faint:#8C7B68;
+    --accent:#E08A63;
+    --accent-deep:#C96C4C;
+    --sage:#9DBB92;
+    --like:#8FBF86;
+    --dislike:#E0786A;
+    --display:'Fraunces',Georgia,'Times New Roman',serif;
+    --ui:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+    --max:1120px;
+    --pad:24px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--ui);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    background:
+      radial-gradient(1100px 620px at 78% -8%, rgba(224,138,99,.13), transparent 62%),
+      radial-gradient(760px 520px at 6% 18%, rgba(157,187,146,.06), transparent 60%);
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    opacity:.035;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  a{color:inherit}
+  img,svg{display:block}
+  ::selection{background:rgba(224,138,99,.28);color:#fff}
+
+  .wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--pad);position:relative;z-index:2}
+
+  /* ─── Nagłówek ───────────────────────────────────────────────────────── */
+  .head{
+    position:sticky;top:0;z-index:50;
+    background:rgba(20,17,15,.82);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .head-in{
+    display:flex;align-items:center;gap:32px;
+    height:68px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+  .brand-mark{width:30px;height:30px;flex:none}
+  .brand-word{
+    font-family:var(--display);font-weight:600;font-size:19px;letter-spacing:-.01em;
+  }
+  .brand-word span{color:var(--accent)}
+  .nav{display:flex;align-items:center;gap:26px;margin-left:auto}
+  .nav a{
+    font-size:13.5px;color:var(--muted);text-decoration:none;
+    transition:color .18s ease;
+  }
+  .nav a:hover{color:var(--text)}
+  .head-cta{
+    flex:none;display:inline-flex;align-items:center;gap:8px;
+    height:38px;padding:0 16px;border-radius:999px;
+    background:var(--raised);border:1px solid var(--line);
+    color:var(--text);font-size:13px;font-weight:500;text-decoration:none;
+    transition:border-color .18s ease,background .18s ease;
+  }
+  .head-cta:hover{border-color:#54473A;background:#332C24}
+
+  /* ─── Hero ───────────────────────────────────────────────────────────── */
+  .hero{padding:76px 0 40px;position:relative;z-index:2}
+  .hero-grid{
+    display:grid;grid-template-columns:1.04fr .96fr;
+    gap:56px;align-items:center;
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:10.5px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;
+    color:var(--accent);
+  }
+  .eyebrow::before{
+    content:"";width:22px;height:1px;background:var(--accent);opacity:.6;
+  }
+  h1{
+    font-family:var(--display);
+    font-weight:500;
+    font-size:clamp(38px,4.9vw,66px);
+    line-height:1.02;
+    letter-spacing:-.025em;
+    margin:18px 0 0;
+    text-wrap:balance;
+  }
+  h1 em{font-style:italic;color:var(--accent);font-weight:400}
+  .lead{
+    margin:22px 0 0;max-width:47ch;
+    font-size:17px;line-height:1.62;color:var(--muted);
+  }
+  .lead strong{color:var(--text);font-weight:500}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    height:50px;padding:0 24px;border-radius:999px;
+    font-size:14.5px;font-weight:600;text-decoration:none;
+    border:1px solid transparent;cursor:pointer;
+    transition:transform .16s ease,background .18s ease,border-color .18s ease,color .18s ease;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent);color:#1A120D}
+  .btn-primary:hover{background:#EC9B77}
+  .btn-ghost{background:transparent;color:var(--text);border-color:var(--line)}
+  .btn-ghost:hover{border-color:#54473A;background:rgba(42,36,30,.6)}
+  .hero-note{
+    margin-top:24px;font-size:12.5px;line-height:1.6;color:var(--faint);
+  }
+
+  /* ─── Telefon (makieta) ──────────────────────────────────────────────── */
+  .phone-stage{display:flex;justify-content:center;position:relative}
+  .phone-stage::before{
+    content:"";position:absolute;
+    width:78%;height:74%;left:11%;top:12%;
+    background:radial-gradient(closest-side,rgba(224,138,99,.22),transparent 72%);
+    filter:blur(24px);z-index:0;
+  }
+  .phone{
+    position:relative;z-index:1;
+    width:322px;flex:none;
+    padding:9px;
+    border-radius:52px;
+    background:linear-gradient(158deg,#3A3A3D 0%,#1D1D20 48%,#09090B 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.12),
+      0 42px 80px -30px rgba(0,0,0,.85),
+      0 18px 40px -20px rgba(0,0,0,.6);
+  }
+  .p-screen{
+    position:relative;overflow:hidden;
+    border-radius:44px;background:var(--bg);
+    height:648px;
+    display:flex;flex-direction:column;
+    font-size:14px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .p-island{
+    position:absolute;top:11px;left:50%;transform:translateX(-50%);
+    width:92px;height:24px;border-radius:14px;background:#08070A;z-index:6;
+  }
+  .p-status{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 24px 0;font-size:12px;font-weight:600;color:var(--text);
+    letter-spacing:.01em;
+  }
+  .p-status i{display:flex;gap:3px;align-items:flex-end;height:10px}
+  .p-status i b{width:2.5px;background:var(--text);border-radius:1px;display:block}
+  .p-status i b:nth-child(1){height:4px}
+  .p-status i b:nth-child(2){height:6px}
+  .p-status i b:nth-child(3){height:8px}
+  .p-status i b:nth-child(4){height:10px;background:var(--accent)}
+
+  .p-body{
+    flex:1;min-height:0;overflow:hidden;
+    padding:18px 20px 0;display:flex;flex-direction:column;gap:12px;
+  }
+  .p-eyebrow{font-size:9.5px;font-weight:600;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+  .p-title{font-family:var(--display);font-size:25px;font-weight:600;line-height:1.1;margin-top:-2px}
+  .p-sub{font-size:11.5px;color:var(--faint);margin-top:-8px}
+
+  .p-seg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:3px;margin-top:2px}
+  .p-seg span{
+    flex:1;text-align:center;font-size:10.5px;font-weight:500;color:var(--faint);
+    padding:6px 2px;border-radius:9px;white-space:nowrap;
+  }
+  .p-seg span.on{background:var(--raised);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.03)}
+  .p-seg b{font-weight:600;opacity:.6;margin-left:2px}
+
+  .p-group{font-size:9px;font-weight:600;letter-spacing:.13em;color:var(--faint);text-transform:uppercase;margin-top:4px}
+
+  .p-row{
+    display:flex;align-items:center;gap:10px;
+    padding:8px;border-radius:13px;
+    background:var(--surface);border:1px solid var(--line-soft);
+  }
+  .p-thumb{
+    width:38px;height:38px;border-radius:10px;flex:none;
+    display:grid;place-items:center;
+    font-family:var(--display);font-size:16px;font-weight:600;color:#241A13;
+    background:linear-gradient(145deg,#E9B894,#CF8A5F);
+  }
+  .p-thumb.sage{background:linear-gradient(145deg,#BFD3B4,#8FAF84)}
+  .p-thumb.rose{background:linear-gradient(145deg,#E7AE9F,#CE7F6D)}
+  .p-row-txt{flex:1;min-width:0}
+  .p-row-name{font-size:11.5px;font-weight:600;color:var(--text);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-row-meta{font-size:9.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-badge{
+    flex:none;font-size:8.5px;font-weight:600;letter-spacing:.02em;
+    padding:3px 7px;border-radius:999px;
+  }
+  .b-like{background:rgba(143,191,134,.16);color:#A6D19D}
+  .b-dislike{background:rgba(224,120,106,.15);color:#E89B8E}
+  .b-try{background:rgba(157,187,146,.12);color:#AFC7A5}
+
+  .p-tabbar{
+    margin-top:auto;display:flex;justify-content:space-between;
+    padding:12px 18px 20px;border-top:1px solid var(--line-soft);
+    background:var(--bg);
+  }
+  .p-tab{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-size:8.5px;font-weight:500;color:var(--faint);
+  }
+  .p-tab.on{color:var(--accent)}
+  .p-tab i{width:15px;height:15px;display:block;opacity:.85}
+  .p-tab svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  /* warianty ekranów w mockupach */
+  .p-hero-img{
+    height:96px;border-radius:14px;border:1px solid var(--line-soft);
+    background:
+      radial-gradient(120px 80px at 26% 22%, rgba(255,255,255,.16), transparent 64%),
+      linear-gradient(135deg,#8E5F45,#5C3A2A);
+    display:flex;align-items:flex-end;padding:10px;
+    font-family:var(--display);font-size:11px;color:rgba(246,239,229,.82);
+  }
+  .p-scan{
+    flex:1;margin:4px 0 0;border-radius:16px;position:relative;overflow:hidden;
+    border:1px solid var(--line);
+    background:
+      radial-gradient(200px 150px at 50% 42%, rgba(224,138,99,.18), transparent 70%),
+      #0E0C0A;
+  }
+  .p-scan::before,.p-scan::after{
+    content:"";position:absolute;width:26px;height:26px;border:2px solid var(--accent);opacity:.85;
+  }
+  .p-scan::before{top:34px;left:34px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+  .p-scan::after{bottom:34px;right:34px;border-left:0;border-top:0;border-radius:0 0 6px 0}
+  .p-scan-line{
+    position:absolute;left:34px;right:34px;top:52%;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(224,138,99,.9),transparent);
+    box-shadow:0 0 14px rgba(224,138,99,.55);
+  }
+  .p-scan-ean{
+    position:absolute;left:0;right:0;bottom:26px;text-align:center;
+    font-size:10px;letter-spacing:.18em;color:var(--muted);
+  }
+  .p-scan.short{margin-bottom:170px}
+  .p-sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:5;
+    background:var(--surface);border-top:1px solid var(--line);
+    border-radius:20px 20px 0 0;padding:12px 16px 16px;
+    box-shadow:0 -18px 40px rgba(0,0,0,.55);
+  }
+  .p-sheet-grab{width:34px;height:3px;border-radius:2px;background:#4A4034;margin:0 auto 12px}
+  .p-sheet h4{font-family:var(--display);font-size:15px;font-weight:600;margin:0 0 10px}
+  .p-opt{
+    display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:11px;
+    border:1px solid var(--line-soft);margin-bottom:6px;background:rgba(20,17,15,.5);
+  }
+  .p-opt.sel{border-color:rgba(143,191,134,.5);background:rgba(143,191,134,.1)}
+  .p-opt-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid #5C5044;flex:none}
+  .p-opt.sel .p-opt-dot{border-color:var(--like);background:var(--like);box-shadow:inset 0 0 0 3px #1E1A16}
+  .p-opt-txt{font-size:11px;font-weight:500}
+  .p-opt-sub{font-size:9px;color:var(--faint);margin-top:1px}
+  .p-opt.sel .p-opt-sub{color:#9DC194}
+
+  .p-cart-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+  .p-check{
+    width:17px;height:17px;border-radius:6px;border:1.5px solid #574B3E;flex:none;
+    display:grid;place-items:center;font-size:10px;color:#1A120D;
+  }
+  .p-check.on{background:var(--like);border-color:var(--like)}
+  .p-check.on::after{content:"✓";font-weight:700;font-size:10px}
+  .p-shop{
+    margin-top:6px;display:flex;align-items:center;justify-content:space-between;
+    padding:9px 11px;border-radius:11px;background:var(--surface);border:1px solid var(--line-soft);
+    font-size:10px;
+  }
+  .p-shop b{font-weight:600;font-size:10.5px}
+  .p-shop span{color:var(--faint);font-size:9px}
+  .p-affil{font-size:8px;color:var(--faint);letter-spacing:.02em}
+  .p-cta{
+    margin-top:auto;margin-bottom:10px;text-align:center;
+    background:var(--accent);color:#1A120D;
+    font-size:10.5px;font-weight:600;padding:10px;border-radius:10px;
+  }
+
+  /* ─── Sekcje ─────────────────────────────────────────────────────────── */
+  section{position:relative;z-index:2}
+  .sec{padding:84px 0}
+  .sec-tight{padding:56px 0 0}
+  section[id]{scroll-margin-top:84px}
+  .kicker{
+    font-size:10.5px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);
+  }
+  h2{
+    font-family:var(--display);font-weight:500;letter-spacing:-.02em;
+    font-size:clamp(28px,3.4vw,44px);line-height:1.08;margin:14px 0 0;
+    text-wrap:balance;
+  }
+  h2 em{font-style:italic;color:var(--accent);font-weight:400}
+  .sec-lead{margin:16px 0 0;max-width:56ch;color:var(--muted);font-size:16.5px}
+  .rule{height:1px;background:var(--line-soft);border:0;margin:0}
+
+  /* problemy */
+  .pains{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+  .pain{background:var(--bg);padding:34px 28px 38px}
+  .pain-n{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--accent);font-variant-numeric:tabular-nums}
+  .pain h3{font-family:var(--display);font-size:20px;font-weight:600;margin:12px 0 8px;letter-spacing:-.01em}
+  .pain p{margin:0;font-size:14.5px;color:var(--muted);line-height:1.6}
+
+  /* kroki */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:46px}
+  .step{border-top:1px solid var(--line);padding-top:20px}
+  .step-n{
+    font-family:var(--display);font-size:13px;font-weight:600;color:var(--accent);
+    font-variant-numeric:tabular-nums;letter-spacing:.04em;
+  }
+  .step h3{font-size:16px;font-weight:600;margin:10px 0 7px;letter-spacing:-.005em}
+  .step p{margin:0;font-size:14px;color:var(--muted);line-height:1.6}
+
+  /* showcase */
+  .show-case{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .show-list{display:flex;flex-direction:column;gap:2px;margin-top:30px}
+  .show-item{
+    display:flex;gap:14px;padding:18px 0;border-top:1px solid var(--line-soft);
+  }
+  .show-item:last-child{border-bottom:1px solid var(--line-soft)}
+  .show-item-ic{
+    width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;
+    background:var(--raised);border:1px solid var(--line);color:var(--accent);
+  }
+  .show-item-ic svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .show-item h4{margin:0;font-size:15.5px;font-weight:600}
+  .show-item p{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.58}
+  .show-phones{display:flex;gap:24px;justify-content:center;align-items:flex-end}
+  .phone-sm{width:246px;padding:7px;border-radius:40px}
+  .phone-sm .p-screen{height:492px;border-radius:34px;font-size:12px}
+  .phone-sm .p-body{padding:14px 15px 0;gap:9px}
+  .phone-sm .p-title{font-size:20px}
+  .phone-sm .p-island{width:70px;height:18px;top:9px}
+  .phone-sm .p-status{padding:11px 18px 0;font-size:10.5px}
+  .phone-sm .p-thumb{width:31px;height:31px;font-size:13px;border-radius:8px}
+  .phone-sm .p-row-name{font-size:10px}
+  .phone-sm .p-row-meta{font-size:8.5px}
+  .phone-sm .p-tabbar{padding:9px 12px 16px}
+  .phone-sm .p-tab{font-size:7.5px}
+  .phone-sm .p-tab svg{width:13px;height:13px}
+  .phone-sm .p-sheet{padding:10px 12px 12px}
+  .phone-sm .p-sheet h4{font-size:13px}
+  .phone-cap{
+    text-align:center;font-size:11.5px;color:var(--faint);margin-top:18px;letter-spacing:.02em;
+  }
+  .phone-wrap{display:flex;flex-direction:column;align-items:center}
+
+  /* afiliacja */
+  .card{
+    background:linear-gradient(180deg,rgba(42,36,30,.55),rgba(30,26,22,.55));
+    border:1px solid var(--line);border-radius:20px;padding:38px;
+  }
+  .affil{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:start}
+  .affil h2{font-size:clamp(25px,2.7vw,34px)}
+  .affil p{color:var(--muted);font-size:15.5px}
+  .affil blockquote{
+    margin:22px 0 0;padding:16px 18px;border-left:2px solid var(--accent);
+    background:rgba(20,17,15,.45);border-radius:0 10px 10px 0;
+    font-family:var(--display);font-size:15.5px;font-style:italic;color:var(--text);line-height:1.5;
+  }
+  .check-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+  .check-list li{display:flex;gap:10px;font-size:14px;color:var(--muted);line-height:1.5}
+  .check-list .mk{
+    flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    font-size:10px;font-weight:700;margin-top:2px;
+  }
+  .mk-yes{background:rgba(143,191,134,.16);color:#A6D19D}
+  .mk-no{background:rgba(224,120,106,.14);color:#E89B8E}
+  .check-list strong{color:var(--text);font-weight:500}
+
+  /* prywatność */
+  .privacy{display:grid;grid-template-columns:.95fr 1.05fr;gap:48px;align-items:center}
+  .priv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .priv-tile{
+    background:var(--surface);border:1px solid var(--line-soft);border-radius:14px;padding:18px;
+  }
+  .priv-tile svg{width:18px;height:18px;stroke:var(--sage);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .priv-tile h4{font-size:13.5px;font-weight:600;margin:11px 0 5px}
+  .priv-tile p{margin:0;font-size:12.5px;color:var(--faint);line-height:1.5}
+
+  /* CTA */
+  .cta-box{
+    border:1px solid var(--line);border-radius:22px;padding:48px;
+    background:
+      radial-gradient(560px 300px at 82% 6%, rgba(224,138,99,.14), transparent 68%),
+      var(--surface);
+    display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;
+  }
+  .status-pill{
+    display:inline-flex;align-items:center;gap:8px;height:27px;padding:0 12px;border-radius:999px;
+    border:1px solid rgba(224,138,99,.32);background:rgba(224,138,99,.1);
+    font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#EFA989;
+  }
+  .status-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .cta-box h2{font-size:clamp(26px,3vw,38px);margin-top:16px}
+  .cta-box p{color:var(--muted);font-size:15.5px;margin:14px 0 0;max-width:46ch}
+  .cta-side{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+  .cta-side .btn{width:100%}
+  .cta-small{font-size:12px;color:var(--faint);line-height:1.5}
+
+  /* FAQ */
+  .faq-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:48px;align-items:start}
+  details{border-top:1px solid var(--line-soft);padding:18px 0}
+  details:last-of-type{border-bottom:1px solid var(--line-soft)}
+  summary{
+    list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;
+    font-size:15px;font-weight:500;color:var(--text);
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::after{
+    content:"+";flex:none;color:var(--faint);font-size:18px;line-height:1;transition:transform .2s ease;
+  }
+  details[open] summary::after{transform:rotate(45deg);color:var(--accent)}
+  details p{margin:12px 0 0;font-size:14px;color:var(--muted);line-height:1.62;max-width:62ch}
+
+  /* stopka */
+  footer{border-top:1px solid var(--line-soft);padding:52px 0 40px;margin-top:20px;position:relative;z-index:2}
+  .foot-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:32px}
+  .foot-brand p{font-size:13px;color:var(--faint);margin:14px 0 0;max-width:30ch;line-height:1.6}
+  .foot-h{font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);margin:0 0 14px}
+  .foot-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+  .foot-l a{font-size:13.5px;color:var(--muted);text-decoration:none}
+  .foot-l a:hover{color:var(--text)}
+  .foot-bottom{
+    display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center;
+    margin-top:40px;padding-top:22px;border-top:1px solid var(--line-soft);
+    font-size:12px;color:var(--faint);
+  }
+
+  /* responsywność */
+  @media (max-width:980px){
+    .hero-grid{grid-template-columns:1fr;gap:48px}
+    .phone-stage{order:-1}
+    .pains{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr 1fr;gap:24px}
+    .show-case{grid-template-columns:1fr}
+    .show-phones{order:-1}
+    .affil,.privacy,.cta-box,.faq-grid{grid-template-columns:1fr;gap:32px}
+    .foot-grid{grid-template-columns:1fr 1fr;gap:28px}
+    .nav{display:none}
+  }
+  @media (max-width:620px){
+    :root{--pad:20px}
+    .hero{padding:44px 0 24px}
+    .sec{padding:64px 0}
+    h1{font-size:31px;line-height:1.08}
+    .hero-actions{flex-direction:column;align-items:stretch}
+    .hero-actions .btn{width:100%}
+    .card{padding:24px}
+    .cta-box{padding:28px 22px}
+    .steps{grid-template-columns:1fr}
+    .priv-grid{grid-template-columns:1fr}
+    .phone{zoom:.86}
+    .show-phones{gap:0}
+    .show-phones .phone-wrap:nth-child(2){display:none}
+    .phone-sm{zoom:1}
+    .foot-grid{grid-template-columns:1fr}
+    .head-cta{padding:0 13px;font-size:12px}
+    .hero-note{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="wrap head-in">
+    <a class="brand" href="#top" aria-label="MiauMenu — strona główna">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="#E08A63"/>
+        <path d="M12 13.5c-.6-.5-1.3-.1-1.2.7l.4 5.6c.2 3.6 3 6.3 8.8 6.3s8.6-2.7 8.8-6.3l.4-5.6c.1-.8-.6-1.2-1.2-.7l-3.6 2.9c-1.4.9-2.6 1.2-4.4 1.2s-3-.3-4.4-1.2z" fill="#FBF4EA"/>
+        <g stroke="#B4593B" stroke-width="1.7" stroke-linecap="round" fill="none">
+          <path d="M15.4 20.4q1.4 1.5 2.8 0"/>
+          <path d="M21.8 20.4q1.4 1.5 2.8 0"/>
+          <path d="M20 24.4q-1.5 1.4-3 .1"/>
+          <path d="M20 24.4q1.5 1.4 3 .1"/>
+        </g>
+      </svg>
+      <span class="brand-word">Miau<span>Menu</span></span>
+    </a>
+    <nav class="nav" aria-label="Nawigacja">
+      <a href="#jak-dziala">Jak działa</a>
+      <a href="#w-srodku">W środku</a>
+      <a href="#afiliacja">Linki afiliacyjne</a>
+      <a href="#prywatnosc">Prywatność</a>
+    </nav>
+    <a class="head-cta" href="#premiera">Premiera wkrótce</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ─── Hero ─────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Aplikacja dla właścicieli kotów</span>
+        <h1>Wiesz, co Twój kot je.<br>I czego <em>nie tknie</em>.</h1>
+        <p class="lead">
+          MiauMenu to pamiętnik karm Twojego kota. Oceniasz to, co trafia do miski, skanujesz
+          kod w sklepie i kupujesz tylko to, co naprawdę działa. <strong>Wszystko zostaje
+          na telefonie</strong> — bez konta i bez chmury.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#premiera">Napisz po zaproszenie</a>
+          <a class="btn btn-ghost" href="#jak-dziala">Zobacz, jak działa</a>
+        </div>
+        <div class="hero-note">
+          iOS i Android · bez konta · bez reklam · dane w telefonie
+        </div>
+      </div>
+
+      <div class="phone-stage">
+        <div class="phone">
+          <div class="p-screen">
+            <div class="p-island"></div>
+            <div class="p-status"><span>9:41</span><i><b></b><b></b><b></b><b></b></i></div>
+            <div class="p-body">
+              <div>
+                <div class="p-eyebrow">Smaki</div>
+                <div class="p-title">Ulubione</div>
+                <div class="p-sub">Mruczek · 12 ocen</div>
+              </div>
+              <div class="p-seg">
+                <span class="on">Lubi<b>9</b></span>
+                <span>Nie lubi<b>2</b></span>
+                <span>Do testu<b>1</b></span>
+              </div>
+              <div class="p-group">Animonda</div>
+              <div class="p-row">
+                <div class="p-thumb">A</div>
+                <div class="p-row-txt">
+                  <div class="p-row-name">Carny Wołowina</div>
+                  <div class="p-row-meta">Mokra · 400 g</div>
+                </div>
+                <span class="p-badge b-like">Lubi</span>
+              </div>
+              <div class="p-row">
+                <div class="p-thumb sage">J</div>
+                <div class="p-row-txt">
+                  <div class="p-row-name">Filet z kurczakiem</div>
+                  <div class="p-row-meta">Mokra · 85 g</div>
+                </div>
+                <span class="p-badge b-like">Lubi</span>
+              </div>
+              <div class="p-group">Josera</div>
+              <div class="p-row">
+                <div class="p-thumb rose">R</div>
+                <div class="p-row-txt">
+                  <div class="p-row-name">Karma sucha dla kastratów</div>
+                  <div class="p-row-meta">Sucha · 2 kg</div>
+                </div>
+                <span class="p-badge b-dislike">Nie lubi</span>
+              </div>
+              <div class="p-row">
+                <div class="p-thumb">P</div>
+                <div class="p-row-txt">
+                  <div class="p-row-name">Purizon Adult Ryba</div>
+                  <div class="p-row-meta">Sucha · 400 g</div>
+                </div>
+                <span class="p-badge b-try">Do testu</span>
+              </div>
+              <div class="p-group">Cosma</div>
+              <div class="p-row">
+                <div class="p-thumb sage">C</div>
+                <div class="p-row-txt">
+                  <div class="p-row-name">Asia Tuńczyk</div>
+                  <div class="p-row-meta">Mokra · 85 g</div>
+                </div>
+                <span class="p-badge b-like">Lubi</span>
+              </div>
+            </div>
+            <div class="p-tabbar">
+              <span class="p-tab on"><i><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></i>Ulubione</span>
+              <span class="p-tab"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></i>Baza</span>
+              <span class="p-tab"><i><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></i>Zakupy</span>
+              <span class="p-tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21"/></svg></i>Kot</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Problemy ─────────────────────────────────────────────────────── -->
+  <section class="sec-tight">
+    <div class="wrap">
+      <hr class="rule">
+      <div class="pains">
+        <div class="pain">
+          <div class="pain-n">01</div>
+          <h3>Kupujesz na wyczucie</h3>
+          <p>Półka w sklepie nie mówi, czy kot to zje. Etykieta mówi jeszcze mniej, a opinie w internecie dotyczą cudzego kota.</p>
+        </div>
+        <div class="pain">
+          <div class="pain-n">02</div>
+          <h3>Zapominasz, co nie wyszło</h3>
+          <p>Trzy miesiące później znowu kupujesz tę samą puszkę, którą kot zostawił w misce. I znowu wyrzucasz.</p>
+        </div>
+        <div class="pain">
+          <div class="pain-n">03</div>
+          <h3>Lista w notatkach</h3>
+          <p>Zrzuty ekranu, zdjęcia półek, karteczki. Bez gramatury, bez marki i bez informacji, czy kot to w ogóle lubi.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Jak działa ───────────────────────────────────────────────────── -->
+  <section class="sec" id="jak-dziala">
+    <div class="wrap">
+      <span class="kicker">Jak to działa</span>
+      <h2>Cztery kroki. Zero <em>zgadywania</em>.</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-n">01</div>
+          <h3>Oceniasz w sekundę</h3>
+          <p>Lubi, nie lubi, nie próbował. Dwa dotknięcia, opcjonalna notatka i data próby.</p>
+        </div>
+        <div class="step">
+          <div class="step-n">02</div>
+          <h3>Skanujesz kod w sklepie</h3>
+          <p>EAN z opakowania otwiera kartę karmy: skład, analiza i to, co kot już o niej powiedział.</p>
+        </div>
+        <div class="step">
+          <div class="step-n">03</div>
+          <h3>Wiesz, co kupić</h3>
+          <p>Lista zakupowa zbiera sprawdzone karmy. Jedno dotknięcie i jesteś w sklepie.</p>
+        </div>
+        <div class="step">
+          <div class="step-n">04</div>
+          <h3>Nic nie ginie</h3>
+          <p>Baza, oceny i notatki są w telefonie. Eksport do CSV, kiedy chcesz mieć kopię.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── W środku (mockupy) ───────────────────────────────────────────── -->
+  <section class="sec" id="w-srodku" style="padding-top:20px;padding-bottom:28px">
+    <div class="wrap show-case">
+      <div>
+        <span class="kicker">W środku</span>
+        <h2>Trzy ekrany, które robią <em>całą robotę</em>.</h2>
+        <p class="sec-lead">
+          Bez poradników i bez rankingu „najlepszych karm 2026”. Aplikacja nie ocenia karm
+          za Ciebie — zapisuje to, co mówi Twój kot.
+        </p>
+        <div class="show-list">
+          <div class="show-item">
+            <div class="show-item-ic"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></div>
+            <div>
+              <h4>Ocena, która nie kłamie</h4>
+              <p>Trzy stany: lubi, nie lubi i „nie próbował”. Ten ostatni nie udaje oceny — po prostu nic nie zapisuje.</p>
+            </div>
+          </div>
+          <div class="show-item">
+            <div class="show-item-ic"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M3 12h18"/></svg></div>
+            <div>
+              <h4>Skaner, który mówi prawdę</h4>
+              <p>Kod jest sprawdzany lokalnie, z sumą kontrolną. Nie znamy kodu? Otwieramy formularz z wpisanym EAN-em.</p>
+            </div>
+          </div>
+          <div class="show-item">
+            <div class="show-item-ic"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></div>
+            <div>
+              <h4>Lista, która kończy się zakupem</h4>
+              <p>Lista zakupowa z linkami do sklepów. Linki afiliacyjne są oznaczone — zawsze, przy każdym.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="show-phones">
+        <div class="phone-wrap">
+          <div class="phone phone-sm">
+            <div class="p-screen">
+              <div class="p-island"></div>
+              <div class="p-status"><span>9:41</span><i><b></b><b></b><b></b><b></b></i></div>
+              <div class="p-body">
+                <div>
+                  <div class="p-eyebrow">Skaner</div>
+                  <div class="p-title">Kod z opakowania</div>
+                </div>
+                <div class="p-scan short">
+                  <div class="p-scan-line"></div>
+                  <div class="p-scan-ean">5 901234 123457</div>
+                </div>
+              </div>
+              <div class="p-sheet">
+                <div class="p-sheet-grab"></div>
+                <h4>Jak zareagował?</h4>
+                <div class="p-opt sel">
+                  <span class="p-opt-dot"></span>
+                  <div>
+                    <div class="p-opt-txt">Lubi</div>
+                    <div class="p-opt-sub">Zjada z apetytem</div>
+                  </div>
+                </div>
+                <div class="p-opt">
+                  <span class="p-opt-dot"></span>
+                  <div>
+                    <div class="p-opt-txt">Nie lubi</div>
+                    <div class="p-opt-sub">Zostawia w misce</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-cap">Skaner + ocena</div>
+        </div>
+
+        <div class="phone-wrap">
+          <div class="phone phone-sm">
+            <div class="p-screen">
+              <div class="p-island"></div>
+              <div class="p-status"><span>9:41</span><i><b></b><b></b><b></b><b></b></i></div>
+              <div class="p-body">
+                <div>
+                  <div class="p-eyebrow">Zakupy</div>
+                  <div class="p-title">Do kupienia</div>
+                  <div class="p-sub">3 rzeczy · 2 sklepy</div>
+                </div>
+                <div>
+                  <div class="p-cart-row">
+                    <span class="p-check on"></span>
+                    <div class="p-row-txt">
+                      <div class="p-row-name">Animonda Carny</div>
+                      <div class="p-row-meta">400 g · 2 szt.</div>
+                    </div>
+                  </div>
+                  <div class="p-cart-row">
+                    <span class="p-check on"></span>
+                    <div class="p-row-txt">
+                      <div class="p-row-name">Josera Filet</div>
+                      <div class="p-row-meta">85 g · 6 szt.</div>
+                    </div>
+                  </div>
+                  <div class="p-cart-row">
+                    <span class="p-check"></span>
+                    <div class="p-row-txt">
+                      <div class="p-row-name">Purizon Adult</div>
+                      <div class="p-row-meta">400 g · 1 szt.</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-shop"><b>zooplus</b><span>2 rzeczy ›</span></div>
+                <div class="p-shop"><b>Allegro</b><span>1 rzecz ›</span></div>
+                <div class="p-affil">Część linków to linki afiliacyjne</div>
+                <div class="p-cta">Kup w zooplus</div>
+              </div>
+              <div class="p-tabbar">
+                <span class="p-tab"><i><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></i>Ulubione</span>
+                <span class="p-tab"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></i>Baza</span>
+                <span class="p-tab on"><i><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></i>Zakupy</span>
+                <span class="p-tab"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21"/></svg></i>Kot</span>
+              </div>
+            </div>
+          </div>
+          <div class="phone-cap">Lista zakupowa</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Afiliacja ────────────────────────────────────────────────────── -->
+  <section class="sec" id="afiliacja">
+    <div class="wrap">
+      <div class="card affil">
+        <div>
+          <span class="kicker">Uczciwie</span>
+          <h2>Linki afiliacyjne — <em>jasno i bez gwiazdek</em>.</h2>
+          <p>
+            Aplikacja jest darmowa i nie ma subskrypcji. Utrzymują ją linki do sklepów:
+            jeśli kupisz przez taki link, sklep przekazuje nam niewielką prowizję.
+          </p>
+          <blockquote>
+            Cena, którą płacisz, się nie zmienia. Każdy link afiliacyjny jest w aplikacji
+            oznaczony etykietą „link afiliacyjny” — w karcie karmy, na liście zakupowej
+            i w ustawieniach.
+          </blockquote>
+        </div>
+        <div>
+          <ul class="check-list">
+            <li><span class="mk mk-yes">✓</span><span><strong>Oznaczamy każdy link</strong> afiliacyjny, w każdym miejscu, gdzie się pojawia.</span></li>
+            <li><span class="mk mk-yes">✓</span><span><strong>Pokazujemy listę sklepów</strong> i wyjaśnienie zasad w ustawieniach aplikacji.</span></li>
+            <li><span class="mk mk-no">×</span><span><strong>Nie zmieniamy cen</strong> i nie obiecujemy rabatów, których sklep nie ogłosił.</span></li>
+            <li><span class="mk mk-no">×</span><span><strong>Nie wysyłamy linków</strong> e-mailem ani SMS-em i nie kupujemy ruchu z reklam markowych.</span></li>
+            <li><span class="mk mk-no">×</span><span><strong>Nie sprzedajemy danych</strong> — aplikacja nie zbiera ich w chmurze.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Prywatność ───────────────────────────────────────────────────── -->
+  <section class="sec" id="prywatnosc" style="padding-top:0">
+    <div class="wrap privacy">
+      <div>
+        <span class="kicker">Prywatność</span>
+        <h2>Twoje dane nie jadą <em>do chmury</em>.</h2>
+        <p class="sec-lead">
+          MiauMenu nie ma kont, serwerów ani analityki. Baza karm i oceny siedzą w pliku
+          na telefonie, tak jak zdjęcia — w pamięci aplikacji, nie u nas.
+        </p>
+        <p style="margin-top:18px;font-size:13.5px;color:var(--faint)">
+          Więcej: <a href="polityka-prywatnosci.html" style="color:var(--muted)">polityka prywatności</a>.
+        </p>
+      </div>
+      <div class="priv-grid">
+        <div class="priv-tile">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          <h4>Bez konta</h4>
+          <p>Nie ma logowania, więc nie ma czego zhakować ani komu sprzedać.</p>
+        </div>
+        <div class="priv-tile">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>
+          <h4>Baza w telefonie</h4>
+          <p>SQLite w pamięci aplikacji. Działa w trybie samolotowym.</p>
+        </div>
+        <div class="priv-tile">
+          <svg viewBox="0 0 24 24"><path d="M3 16V8a2 2 0 0 1 2-2h9l4 4h1a2 2 0 0 1 2 2v4"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+          <h4>Eksport, kiedy chcesz</h4>
+          <p>Oceny i baza karm do CSV. Kopię robisz sam, nie my.</p>
+        </div>
+        <div class="priv-tile">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <h4>Zdjęcia lokalnie</h4>
+          <p>Zdjęcie kota i opakowania zostaje w pamięci telefonu.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Premiera ─────────────────────────────────────────────────────── -->
+  <section class="sec" id="premiera" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta-box">
+        <div>
+          <span class="status-pill">Premiera w przygotowaniu</span>
+          <h2>Chcesz zobaczyć MiauMenu <em>przed premierą</em>?</h2>
+          <p>
+            Aplikacja jest w fazie testów na iOS i Androidzie. Jeśli chcesz dostać informację
+            o starcie albo przetestować wersję przedpremierową — napisz. Odpowiadamy na każdą wiadomość.
+          </p>
+        </div>
+        <div class="cta-side">
+          <a class="btn btn-primary" href="mailto:kontakt@miaumenu.app?subject=MiauMenu%20%E2%80%94%20chc%C4%99%20informacj%C4%99%20o%20premierze">
+            Napisz do nas
+          </a>
+          <p class="cta-small">
+            <strong style="color:var(--muted);font-weight:500">kontakt@miaumenu.app</strong><br>
+            W wiadomości napisz, czy chcesz tylko info o premierze, czy testować wersję
+            przedpremierową (iOS / Android).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FAQ ──────────────────────────────────────────────────────────── -->
+  <section class="sec" style="padding-top:0" id="faq">
+    <div class="wrap faq-grid">
+      <div>
+        <span class="kicker">Pytania</span>
+        <h2>Zanim <em>zapytasz</em>.</h2>
+      </div>
+      <div>
+        <details open>
+          <summary>Czy potrzebuję konta?</summary>
+          <p>Nie. Pierwsze uruchomienie to krótki profil kota — imię wystarczy. Reszta pól (wiek, waga, alergie) jest opcjonalna i zostaje na telefonie.</p>
+        </details>
+        <details>
+          <summary>Czy dane są w chmurze?</summary>
+          <p>Nie ma chmury ani serwera. Baza karm, oceny i lista zakupowa są zapisane lokalnie w telefonie. Kopię robisz przez eksport do CSV w ustawieniach.</p>
+        </details>
+        <details>
+          <summary>Ile to kosztuje?</summary>
+          <p>Aplikacja jest darmowa. Nie ma subskrypcji, wersji premium ani reklam. Utrzymują ją linki afiliacyjne do sklepów — zawsze oznaczone w aplikacji.</p>
+        </details>
+        <details>
+          <summary>Czy działa bez internetu?</summary>
+          <p>Tak. Baza, oceny i skaner EAN działają offline, bo kod jest sprawdzany lokalnie. Internet potrzebny jest tylko do otwarcia strony sklepu z linku.</p>
+        </details>
+        <details>
+          <summary>Co ze zdjęciami kota i opakowań?</summary>
+          <p>Zdjęcia są kopiowane do pamięci aplikacji na telefonie i nigdzie nie są wysyłane. Możesz je usunąć razem z wpisem.</p>
+        </details>
+        <details>
+          <summary>Kiedy premiera i na jakich systemach?</summary>
+          <p>iOS i Android. Termin zależy od testów — jeśli chcesz, napisz na kontakt@miaumenu.app i dostaniesz informację w dniu startu.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top" aria-label="MiauMenu">
+          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#E08A63"/>
+            <path d="M12 13.5c-.6-.5-1.3-.1-1.2.7l.4 5.6c.2 3.6 3 6.3 8.8 6.3s8.6-2.7 8.8-6.3l.4-5.6c.1-.8-.6-1.2-1.2-.7l-3.6 2.9c-1.4.9-2.6 1.2-4.4 1.2s-3-.3-4.4-1.2z" fill="#FBF4EA"/>
+            <g stroke="#B4593B" stroke-width="1.7" stroke-linecap="round" fill="none">
+              <path d="M15.4 20.4q1.4 1.5 2.8 0"/>
+              <path d="M21.8 20.4q1.4 1.5 2.8 0"/>
+              <path d="M20 24.4q-1.5 1.4-3 .1"/>
+              <path d="M20 24.4q1.5 1.4 3 .1"/>
+            </g>
+          </svg>
+          <span class="brand-word">Miau<span>Menu</span></span>
+        </a>
+        <p>Lokalna baza smaków kota. Oceny, skaner EAN i lista zakupowa — bez konta i bez chmury.</p>
+      </div>
+      <div>
+        <h3 class="foot-h">Aplikacja</h3>
+        <ul class="foot-l">
+          <li><a href="#jak-dziala">Jak działa</a></li>
+          <li><a href="#w-srodku">Ekrany</a></li>
+          <li><a href="#premiera">Premiera</a></li>
+          <li><a href="#faq">Pytania</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="foot-h">Informacje</h3>
+        <ul class="foot-l">
+          <li><a href="polityka-prywatnosci.html">Polityka prywatności</a></li>
+          <li><a href="#afiliacja">Linki afiliacyjne</a></li>
+          <li><a href="mailto:kontakt@miaumenu.app">Kontakt</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="foot-h">Kontakt</h3>
+        <ul class="foot-l">
+          <li><a href="mailto:kontakt@miaumenu.app">kontakt@miaumenu.app</a></li>
+          <li><a href="#premiera">Wersja przedpremierowa</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 MiauMenu. Wersja przedpremierowa.</span>
+      <span>Część linków do sklepów to linki afiliacyjne. Cena się nie zmienia.</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
